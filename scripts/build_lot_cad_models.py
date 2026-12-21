@@ -605,17 +605,30 @@ def build_wellhead_bop():
     build_cylinder("DrillpipeThroughBOP", 0.115, 0.115, 5.75, 24, mat_steel, (0, 0, 2.58), parent=root, bevel_w=0.0)
     build_cylinder("DrillpipeToolJoint", 0.155, 0.155, 0.38, 24, mat_dark_steel, (0, 0, 4.55), parent=root, bevel_w=0.01)
 
-    # Left Choke & Kill Bleed Manifold (clear of front derrick leg for Roughneck access)
-    build_tube("ChokeLinePipe", [(-0.46, 0.0, 0.54), (-1.18, 0.0, 0.54), (-1.18, -0.55, 0.54), (-1.92, -0.55, 0.54), (-1.92, -0.55, 1.08)], 0.075, mat_pipe_teal, 12, parent=root)
-    build_box("ChokeValveBody", 0.32, 0.32, 0.36, mat_dark_steel, (-1.40, -0.55, 0.54), parent=root, bevel_w=0.02)
-    build_handwheel("ValveWheel_ChokeBleed", 0.23, mat_wheel_red, mat_chrome, (-1.40, -0.55, 0.92), parent=root)
-
-    # Right Cement Inlet Manifold + Vertical Standpipe Riser
-    build_tube("CementInletPipe", [(0.46, 0.0, 0.54), (1.35, 0.0, 0.54), (1.35, -0.55, 0.54), (2.15, -0.55, 0.54)], 0.075, mat_pipe_teal, 12, parent=root)
-    build_box("CementValveBody", 0.32, 0.32, 0.36, mat_dark_steel, (1.62, -0.55, 0.54), parent=root, bevel_w=0.02)
-    build_handwheel("ValveWheel_CementLine", 0.23, mat_wheel_red, mat_chrome, (1.62, -0.55, 0.92), parent=root)
+    # Waist-Height Front Valve Manifold Rack (grounded at z=0.0, facing -Y directly toward Roughneck!)
+    # Pedestal frame
+    for mx in (-1.92, -0.70):
+        build_box(f"ManifoldPost_{mx}", 0.08, 0.08, 0.96, mat_dark_steel, (mx, -1.45, 0.48), parent=root, bevel_w=0.01)
+    build_box("ManifoldRackPlate", 1.36, 0.24, 0.08, mat_dark_steel, (-1.31, -1.45, 0.62), parent=root, bevel_w=0.01)
+    # Horizontal header manifold running across rack
+    build_tube("ManifoldHeaderPipe", [(-1.98, -1.45, 0.62), (-0.72, -1.45, 0.62)], 0.068, mat_pipe_teal, 12, parent=root)
+    # Brass Fig. 1502 inlet union at (-1.98, -1.45, 0.62) connecting cleanly to Cement Unit treating iron!
+    build_cylinder("ManifoldInletUnion", 0.12, 0.12, 0.12, 6, mat_brass, (-1.98, -1.45, 0.62), (0, math.pi * 0.5, 0), parent=root, flat=True)
+    # Cement Line Valve (LEFT wheel at x=-1.62, y=-1.68, z=1.02 facing straight toward Roughneck!)
+    build_tube("CementInletPipe", [(-1.62, -1.45, 0.62), (-1.62, -1.45, 1.02), (-1.62, -0.55, 1.02), (-1.62, -0.55, 0.54), (-0.46, 0.0, 0.54)], 0.064, mat_pipe_teal, 12, parent=root)
+    build_box("CementValveBody", 0.26, 0.26, 0.30, mat_dark_steel, (-1.62, -1.45, 1.02), parent=root, bevel_w=0.02)
+    build_cylinder("CementValveStem", 0.026, 0.026, 0.20, 10, mat_chrome, (-1.62, -1.60, 1.02), (math.pi * 0.5, 0, 0), parent=root, bevel_w=0.0)
+    build_handwheel("ValveWheel_CementLine", 0.21, mat_wheel_red, mat_chrome, (-1.62, -1.70, 1.02), (math.pi * 0.5, 0, 0), parent=root)
+    # Choke Bleed Valve (RIGHT wheel at x=-0.98, y=-1.68, z=1.02 facing straight toward Roughneck!)
+    build_tube("ChokeLinePipe", [(-0.98, -1.45, 0.62), (-0.98, -1.45, 1.02), (-0.98, -0.45, 1.02), (-0.46, -0.20, 0.54), (0.46, 0.0, 0.54)], 0.062, mat_pipe_teal, 12, parent=root)
+    build_tube("BleedVentRiser", [(-0.74, -1.45, 0.62), (-0.74, -1.45, 1.38)], 0.048, mat_galv, 10, parent=root)
+    build_box("ChokeValveBody", 0.26, 0.26, 0.30, mat_dark_steel, (-0.98, -1.45, 1.02), parent=root, bevel_w=0.02)
+    build_cylinder("ChokeValveStem", 0.026, 0.026, 0.20, 10, mat_chrome, (-0.98, -1.60, 1.02), (math.pi * 0.5, 0, 0), parent=root, bevel_w=0.0)
+    build_handwheel("ValveWheel_ChokeBleed", 0.21, mat_rail, mat_chrome, (-0.98, -1.70, 1.02), (math.pi * 0.5, 0, 0), parent=root)
+    # Clean Vertical Standpipe Riser connected to Rotary Kelly Hose
     build_tube("StandpipeRigLine", [(1.16, -0.55, 0.54), (1.16, -0.55, 2.55)], 0.072, mat_galv, 12, parent=root)
-    build_handwheel("ValveWheel_Standpipe", 0.21, mat_rail, mat_chrome, (1.16, -0.84, 1.22), (math.pi * 0.5, 0, 0), parent=root)
+    build_tube("StandpipeFeed", [(0.46, 0.0, 0.54), (1.16, -0.55, 0.54)], 0.064, mat_galv, 10, parent=root)
+    build_handwheel("ValveWheel_Standpipe", 0.20, mat_rail, mat_chrome, (1.16, -0.82, 1.22), (math.pi * 0.5, 0, 0), parent=root)
 
     # Koomey Accumulator Unit: RELOCATED COMPLETELY OUTSIDE ALL DERRICK LEGS (x=3.55, y=-1.35)!
     koomey = make_empty("KoomeyControlPanel", (3.55, -1.35, 0.0), (0, 0, math.radians(-18)), parent=root)
@@ -705,13 +718,28 @@ def build_cement_unit():
     build_cylinder("ReserveTank", 0.32, 0.32, 1.25, 24, mat_body, (-1.18, 0.62, 0.82), parent=root)
     build_cylinder("ReserveTankCap", 0.34, 0.34, 0.08, 24, mat_skid, (-1.18, 0.62, 1.46), parent=root)
 
-    # Fig. 1502 Chiksan Treating Iron + Brass Wing Hammer Unions
-    build_tube("TreatingIronLine", [(-0.78, 0.14, 0.58), (-1.52, 0.14, 0.58), (-1.52, 0.14, 1.28), (-2.05, 0.14, 1.28), (-2.38, 0.14, 0.65)], 0.072, mat_iron, 14, parent=root)
-    for ux, uy, uz in ((-1.15, 0.14, 0.58), (-1.52, 0.14, 0.92), (-1.92, 0.14, 1.28)):
-        build_cylinder(f"HammerUnion_{ux}", 0.125, 0.125, 0.12, 6, mat_brass, (ux, uy, uz), (0, math.pi * 0.5, 0), parent=root, flat=True)
+    # Real Cement Operator Control Console facing front (-Y) right beside the pressure gauge!
+    mat_run_led = make_mat("CementRunLedMat", (0.08, 0.85, 0.46), metallic=0.0, roughness=0.22, emission=(0.08, 0.90, 0.46, 1.2))
+    mat_console_face = make_mat("ConsoleDarkFace", (0.08, 0.10, 0.12), metallic=0.0, roughness=0.55)
+    cc = make_empty("CementControlConsole", (0.34, -0.82, 0.0), parent=root)
+    build_box("ConsolePedestal", 0.42, 0.26, 0.90, mat_skid, (0, 0, 0.45), parent=cc, bevel_w=0.015)
+    build_box("ConsoleBox", 0.78, 0.34, 0.36, mat_console_face, (0, -0.02, 1.06), parent=cc, bevel_w=0.02)
+    build_box("ConsoleTrim", 0.82, 0.06, 0.40, mat_skid, (0, -0.17, 1.06), parent=cc, bevel_w=0.01)
+    # Animated Pump Throttle Lever (gripped by Cementer!)
+    throt_piv = make_empty("CementThrottleLever", (0.0, -0.20, 1.06), parent=cc)
+    build_cylinder("CementThrottleShaft", 0.016, 0.016, 0.26, 10, mat_chrome, (0, -0.06, 0.12), (math.radians(-26), 0, 0), parent=throt_piv, bevel_w=0.0)
+    build_sphere("CementThrottleKnob", 0.040, 12, mat_iron, (0, -0.12, 0.24), parent=throt_piv)
+    # E-Stop Mushroom Button + Green Run Status Light
+    build_cylinder("CementEStop", 0.042, 0.042, 0.055, 14, mat_iron, (0.24, -0.21, 1.12), (math.pi * 0.5, 0, 0), parent=cc)
+    build_sphere("CementRunLed", 0.026, 12, mat_run_led, (-0.24, -0.21, 1.12), parent=cc)
 
-    # Analog Pressure Gauge Stand with crisp UV dial disk
-    gstand = make_empty("PumpPressureGauge", (-0.42, -0.64, 1.12), parent=root)
+    # Fig. 1502 Treating Iron routed cleanly from fluid end around RIGHT-FRONT (+X) toward wellhead Manifold Rack!
+    build_tube("TreatingIronLine", [(-0.54, 0.14, 0.42), (-0.54, -0.45, 0.32), (1.05, -0.45, 0.32), (1.42, -0.68, 0.62), (1.68, -0.72, 0.62)], 0.068, mat_iron, 14, parent=root)
+    for ux, uy, uz in ((-0.54, -0.45, 0.32), (1.05, -0.45, 0.32), (1.68, -0.72, 0.62)):
+        build_cylinder(f"HammerUnion_{ux}", 0.12, 0.12, 0.12, 6, mat_brass, (ux, uy, uz), (0, math.pi * 0.5, 0), parent=root, flat=True)
+
+    # Analog Pressure Gauge Stand right beside operator console
+    gstand = make_empty("PumpPressureGauge", (-0.42, -0.78, 1.16), parent=root)
     build_cylinder("GaugeStem", 0.030, 0.030, 0.42, 12, mat_steel, (0, 0, -0.21), parent=gstand)
     build_cylinder("GaugeBezel", 0.25, 0.25, 0.09, 32, mat_skid, (0, 0, 0.05), (math.pi * 0.5, 0, 0), parent=gstand)
     bm_d = bmesh.new()
@@ -909,27 +937,30 @@ def build_realistic_engineer(root, name, offset_x, suit_rgba, helmet_rgba, mat_s
     build_box(f"{name}_HatRidge", 0.032, 0.21, 0.026, mat_hat, (0, 0.0, 0.334), parent=head, bevel_w=0.008)
     build_box(f"{name}_HatBrim", 0.17, 0.12, 0.020, mat_hat, (0, -0.142, 0.205), (math.radians(8), 0, 0), parent=head, bevel_w=0.008)
 
-    # Seamless Natural Arms clearing chest cleanly with natural slight outward flare!
-    for side, sx in (("LeftArm", -0.242), ("RightArm", 0.242)):
-        arm_rot = (math.radians(4), math.radians(6 if sx < 0 else -6), 0)
+    # Seamless Natural Arms with overlapping elbow sleeve bridge (ZERO doll pinched joints when bent!)
+    for side, sx in (("LeftArm", -0.240), ("RightArm", 0.240)):
+        arm_rot = (math.radians(4), math.radians(5 if sx < 0 else -5), 0)
         arm = make_empty(f"{name}_{side}", (sx, 0.0, 0.50), arm_rot, parent=torso)
-        # Tapered sleeve overlapping smoothly inward into upper shoulder
+        # Upper sleeve overlaps smoothly inward into chest shoulder and down past elbow pivot
         upper_slices = [
-            (-0.27, 0.049, 0.052, 0.0, 0.0),
-            (-0.15, 0.056, 0.059, 0.0, 0.0),
-            (-0.02, 0.064, 0.066, 0.0, 0.0),
-            (0.05, 0.052, 0.056, 0.048 if sx < 0 else -0.048, 0.0),
+            (-0.305, 0.052, 0.054, 0.0, 0.0),
+            (-0.22, 0.055, 0.058, 0.0, 0.0),
+            (-0.12, 0.060, 0.062, 0.0, 0.0),
+            (-0.01, 0.066, 0.068, 0.012 if sx < 0 else -0.012, 0.0),
+            (0.055, 0.054, 0.058, 0.052 if sx < 0 else -0.052, 0.0),
         ]
         build_lofted_ellipse(f"{name}_{side}_Upper", upper_slices, mat_suit, segs=16, parent=arm, subsurf_lvl=1)
-        fore_rot = (math.radians(-48), 0, 0) if (add_clipboard and side == "LeftArm") else (math.radians(-14), 0, 0)
+        fore_rot = (math.radians(-48), 0, 0) if (add_clipboard and side == "LeftArm") else (math.radians(-16), 0, 0)
         fore = make_empty(f"{name}_{side}Fore", (0, 0, -0.27), fore_rot, parent=arm)
+        # Smooth continuous elbow sleeve cap hides bend seam completely!
+        build_sphere(f"{name}_{side}_ElbowCap", 0.056, 14, mat_suit, (0, 0, 0), scale=(1.0, 1.0, 1.05), parent=fore)
         lower_slices = [
-            (-0.26, 0.040, 0.042, 0, 0),
-            (-0.12, 0.047, 0.049, 0, 0),
-            (0.02, 0.050, 0.052, 0, 0),
+            (-0.265, 0.042, 0.044, 0, 0),
+            (-0.13, 0.049, 0.051, 0, 0),
+            (0.055, 0.054, 0.056, 0, 0),
         ]
         build_lofted_ellipse(f"{name}_{side}_Lower", lower_slices, mat_suit, segs=16, parent=fore, subsurf_lvl=1)
-        build_sphere(f"{name}_{side}_Hand", 0.046, 12, mat_glove, (0, -0.008, -0.295), scale=(0.82, 0.65, 1.18), parent=fore)
+        build_sphere(f"{name}_{side}_Hand", 0.047, 12, mat_glove, (0, -0.008, -0.295), scale=(0.82, 0.65, 1.18), parent=fore)
         build_sphere(f"{name}_{side}_Thumb", 0.019, 8, mat_glove, (0.032 if sx < 0 else -0.032, -0.020, -0.280), scale=(0.75, 0.75, 1.35), parent=fore)
 
         if add_clipboard and side == "LeftArm":

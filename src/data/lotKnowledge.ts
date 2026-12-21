@@ -53,6 +53,7 @@ export const CREW_PROFILES: Record<CrewRole, CrewProfile> = {
 
 export type CameraPresetId =
   | 'overview'
+  | 'manifold'
   | 'bop'
   | 'flanges'
   | 'cement_unit'

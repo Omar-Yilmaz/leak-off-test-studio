@@ -12,6 +12,8 @@ import {
   Pause,
   Play,
   RotateCcw,
+  Video,
+  VideoOff,
 } from 'lucide-react';
 import type { CurvePoint, LotSimulationResult } from '../engine/lotPhysics';
 import { CREW_PROFILES, OPERATIONAL_STEPS, type CameraPresetId, type CrewRole } from '../data/lotKnowledge';
@@ -50,19 +52,35 @@ const CAMERA_PRESETS: Record<
   { pos: [number, number, number]; target: [number, number, number]; labelAr: string; labelEn: string }
 > = {
   overview: { pos: [14.8, 6.8, 18.2], target: [0.3, 3.0, 0.2], labelAr: 'الموقع الكامل', labelEn: 'Full Rig' },
+  manifold: { pos: [-0.25, 1.80, 4.15], target: [-1.32, 1.02, 1.55], labelAr: 'صمامات التحكم', labelEn: 'Valves' },
   bop: { pos: [3.2, 2.35, 4.9], target: [0.0, 2.05, 0.0], labelAr: 'مانع الانفجار', labelEn: 'BOP' },
   flanges: { pos: [2.4, 1.35, 3.1], target: [0.0, 0.85, 0.0], labelAr: 'الفلنجات والبراغي', labelEn: 'Bolts' },
-  cement_unit: { pos: [-5.8, 2.4, 5.2], target: [-4.2, 0.9, 0.25], labelAr: 'وحدة التسميت', labelEn: 'Pump Unit' },
-  koomey: { pos: [3.78, 1.56, 3.20], target: [3.55, 1.44, 1.35], labelAr: 'لوحة Koomey', labelEn: 'Koomey' },
+  cement_unit: { pos: [-2.65, 1.92, 4.05], target: [-3.95, 1.08, 1.15], labelAr: 'وحدة التسميت', labelEn: 'Pump Unit' },
+  koomey: { pos: [2.78, 1.62, 3.68], target: [3.48, 1.42, 1.42], labelAr: 'لوحة Koomey', labelEn: 'Koomey' },
   shoe: { pos: [0.2, -3.55, 6.1], target: [0.0, -4.55, 0.0], labelAr: 'الحذاء والشق', labelEn: 'Shoe & Frac' },
-  crew: { pos: [0.5, 2.65, 11.2], target: [0.2, 1.05, 1.4], labelAr: 'طاقم العمل', labelEn: 'Crew' },
+  crew: { pos: [0.5, 2.65, 11.4], target: [0.2, 1.05, 1.5], labelAr: 'طاقم العمل', labelEn: 'Crew' },
 };
 
+// Auto-Director mapping: zooms camera straight onto the exact action zone during playback!
+const PHASE_AUTO_PRESET: Record<string, CameraPresetId> = {
+  '01_DRILL_OUT': 'shoe',
+  '02_PULL_BIT': 'shoe',
+  '03_LINE_UP': 'manifold',
+  '04_CLOSE_BOP': 'koomey',
+  '05_PUMP_ELASTIC': 'cement_unit',
+  '06_LEAK_OFF_EVENT': 'shoe',
+  '07_SHUT_IN_HOLD': 'bop',
+  '08_BLEED_OFF_OPEN': 'manifold',
+};
+
+// Exact millimeter-verified stations facing hardware at arm's reach (~0.52-0.55 m):
+// Note: Blender -Y exports to Three.js +Z, so rotY=PI faces -Z (into equipment).
+// In Blender, RightArm (+X) maps to WEST/LEFT when facing North (rotY=PI).
 const CREW_STATIONS: Record<string, { role: CrewRole; pos: [number, number, number]; rotY: number }> = {
-  Crew_Driller: { role: 'DRILLER', pos: [4.05, 0, 2.45], rotY: Math.PI * 0.82 },
-  Crew_Roughneck: { role: 'ROUGHNECK', pos: [-1.42, 0, 1.88], rotY: Math.PI },
-  Crew_Cementer: { role: 'CEMENTER', pos: [-3.55, 0, 2.15], rotY: Math.PI * 0.90 },
-  Crew_CompanyMan: { role: 'COMPANY_MAN', pos: [1.45, 0, 2.75], rotY: -Math.PI * 0.80 },
+  Crew_Driller: { role: 'DRILLER', pos: [3.50, 0, 2.12], rotY: Math.PI - 0.314 },
+  Crew_Roughneck: { role: 'ROUGHNECK', pos: [-1.30, 0, 2.24], rotY: Math.PI },
+  Crew_Cementer: { role: 'CEMENTER', pos: [-3.37, 0, 1.73], rotY: Math.PI + 0.251 },
+  Crew_CompanyMan: { role: 'COMPANY_MAN', pos: [1.35, 0, 2.68], rotY: -Math.PI * 0.80 },
 };
 
 const ROLE_TO_CREW_OBJ: Record<CrewRole, string> = {
@@ -75,12 +93,12 @@ const ROLE_TO_CREW_OBJ: Record<CrewRole, string> = {
 const STEP_ACTION_SHORT: Record<string, { ar: string; en: string }> = {
   '01_DRILL_OUT': { ar: 'حفر 3–5 م وتدوير الطين', en: 'Drilling 3–5 m & Circulating' },
   '02_PULL_BIT': { ar: 'رفع المثقب داخل الحذاء', en: 'Pulling Bit into Shoe' },
-  '03_LINE_UP': { ar: 'تجهيز وفتح صمام التسميت', en: 'Lining Up Cement Valve' },
-  '04_CLOSE_BOP': { ar: 'إغلاق مانع الانفجار الحلقي', en: 'Closing Annular BOP' },
-  '05_PUMP_ELASTIC': { ar: 'ضخ بطيء 0.25–0.5 bbl/min', en: 'Slow Pump 0.25–0.5 bbl/min' },
+  '03_LINE_UP': { ar: 'فتح صمام خط التسميت', en: 'Opening Cement Inlet Valve' },
+  '04_CLOSE_BOP': { ar: 'سحب ذراع Koomey لإغلاق BOP', en: 'Pulling Koomey Lever (Close BOP)' },
+  '05_PUMP_ELASTIC': { ar: 'دفع عتلة الضخ 0.25–0.5 bbl/min', en: 'Engaging Pump Throttle' },
   '06_LEAK_OFF_EVENT': { ar: 'توقف فوراً! وصلنا LOP', en: 'STOP PUMP! LOP Reached' },
   '07_SHUT_IN_HOLD': { ar: 'مراقبة ضغط الإغلاق (10 د)', en: 'Monitoring Shut-In (10 min)' },
-  '08_BLEED_OFF_OPEN': { ar: 'تفريغ الضغط وقياس الراجع', en: 'Bleeding Off & Measuring' },
+  '08_BLEED_OFF_OPEN': { ar: 'فتح صمام التفريغ وقياس الراجع', en: 'Opening Bleed Choke Valve' },
 };
 
 const WORLD_PINS: Array<{
@@ -91,9 +109,9 @@ const WORLD_PINS: Array<{
   labelAr: string;
   labelEn: string;
 }> = [
-  { id: 'pin_crown', equipId: 'drillstring_bit', preset: 'overview', pos: [0, 8.75, 0.0], labelAr: 'تاج البرج (Crown Block)', labelEn: 'Crown Block' },
+  { id: 'pin_crown', equipId: 'drillstring_bit', preset: 'overview', pos: [0, 8.75, 0.0], labelAr: 'تاج البرج', labelEn: 'Crown Block' },
   { id: 'pin_bop', equipId: 'annular_bop', preset: 'bop', pos: [0, 3.35, 0.8], labelAr: 'مانع الانفجار الحلقي', labelEn: 'Annular BOP' },
-  { id: 'pin_bolts', equipId: 'api_flange_bolts', preset: 'flanges', pos: [1.0, 0.92, 0.72], labelAr: 'فلنجات API 6B', labelEn: 'API 6B Bolts' },
+  { id: 'pin_manifold', equipId: 'choke_kill_manifold', preset: 'manifold', pos: [-1.30, 1.50, 1.55], labelAr: 'منصة الصمامات', labelEn: 'Valve Manifold' },
   { id: 'pin_koomey', equipId: 'koomey_panel', preset: 'koomey', pos: [3.55, 2.15, 1.35], labelAr: 'لوحة Koomey', labelEn: 'Koomey Panel' },
   { id: 'pin_pump', equipId: 'triplex_pump', preset: 'cement_unit', pos: [-4.4, 1.98, 0.25], labelAr: 'مضخة التسميت', labelEn: 'Triplex Pump' },
   { id: 'pin_shoe', equipId: 'open_hole_rathole', preset: 'shoe', pos: [0.95, -4.15, 0.65], labelAr: 'منطقة الفحص 3–5 م', labelEn: '3–5 m Test Zone' },
@@ -105,7 +123,6 @@ function createSoftboxEnv(renderer: THREE.WebGLRenderer, darkMode: boolean): THR
   const envScene = new THREE.Scene();
   envScene.background = new THREE.Color(darkMode ? '#141920' : '#dfdcd4');
 
-  // Calm calibrated softboxes — ZERO blinding glare hotspots on steel or deck!
   const overhead = new THREE.Mesh(
     new THREE.PlaneGeometry(24, 16),
     new THREE.MeshBasicMaterial({
@@ -176,6 +193,16 @@ function createSkyDome(darkMode: boolean): { mesh: THREE.Mesh; uniforms: { topCo
   return { mesh, uniforms };
 }
 
+interface CrewRig {
+  root: THREE.Object3D;
+  torso?: THREE.Object3D;
+  head?: THREE.Object3D;
+  leftArm?: THREE.Object3D;
+  rightArm?: THREE.Object3D;
+  leftFore?: THREE.Object3D;
+  rightFore?: THREE.Object3D;
+}
+
 export const Lot3DStage: React.FC<Lot3DStageProps> = ({
   sim,
   current,
@@ -197,15 +224,18 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
   const pinElsRef = useRef<Record<string, HTMLButtonElement | null>>({});
   const activeBubbleRef = useRef<HTMLDivElement>(null);
   const [cutawayOpen, setCutawayOpen] = useState(true);
+  const [autoFollow, setAutoFollow] = useState(true);
   const [showPins, setShowPins] = useState(() => (typeof window !== 'undefined' ? window.innerWidth >= 768 : true));
   const [loadingCount, setLoadingCount] = useState(4);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  const simRef = useRef({ sim, current, cutawayOpen, showPins, speed });
-  simRef.current = { sim, current, cutawayOpen, showPins, speed };
+  const simRef = useRef({ sim, current, cutawayOpen, showPins, speed, isPlaying });
+  simRef.current = { sim, current, cutawayOpen, showPins, speed, isPlaying };
 
   const onSelectEquipmentRef = useRef(onSelectEquipment);
   onSelectEquipmentRef.current = onSelectEquipment;
+
+  const lastAutoPhaseRef = useRef<string | null>(null);
 
   const sceneCtxRef = useRef<{
     scene: THREE.Scene;
@@ -223,23 +253,34 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
     envDarkTex: THREE.Texture;
     deckLightTex: THREE.CanvasTexture;
     deckDarkTex: THREE.CanvasTexture;
+    flyToPreset: (pid: CameraPresetId) => void;
   } | null>(null);
 
+  // Manual preset trigger
   useEffect(() => {
     const ctx = sceneCtxRef.current;
-    const preset = CAMERA_PRESETS[activePreset];
-    if (!ctx || !preset) return;
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    gsap.killTweensOf(ctx.camera.position);
-    gsap.killTweensOf(ctx.controls.target);
-    if (reduced) {
-      ctx.camera.position.set(...preset.pos);
-      ctx.controls.target.set(...preset.target);
-      return;
-    }
-    gsap.to(ctx.camera.position, { x: preset.pos[0], y: preset.pos[1], z: preset.pos[2], duration: 0.85, ease: 'power3.out' });
-    gsap.to(ctx.controls.target, { x: preset.target[0], y: preset.target[1], z: preset.target[2], duration: 0.85, ease: 'power3.out' });
+    if (!ctx) return;
+    ctx.flyToPreset(activePreset);
   }, [activePreset, presetVersion]);
+
+  // Re-enable Auto-Cam whenever user clicks Play!
+  useEffect(() => {
+    if (isPlaying) {
+      setAutoFollow(true);
+      lastAutoPhaseRef.current = null;
+    }
+  }, [isPlaying]);
+
+  // Auto-Director Camera: automatically flies straight to the active hardware/worker on each phase change!
+  useEffect(() => {
+    if (!autoFollow || !isPlaying) return;
+    if (lastAutoPhaseRef.current === current.phaseId) return;
+    lastAutoPhaseRef.current = current.phaseId;
+    const targetPreset = PHASE_AUTO_PRESET[current.phaseId];
+    if (targetPreset && sceneCtxRef.current) {
+      sceneCtxRef.current.flyToPreset(targetPreset);
+    }
+  }, [autoFollow, isPlaying, current.phaseId]);
 
   useEffect(() => {
     const ctx = sceneCtxRef.current;
@@ -283,7 +324,6 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
     const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 160);
     camera.position.set(...CAMERA_PRESETS.overview.pos);
 
-    // Direct crisp antialias renderer — ZERO UnrealBloomPass white glare!
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(width, height);
@@ -301,15 +341,31 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.06;
-    controls.minDistance = 1.8;
+    controls.minDistance = 1.6;
     controls.maxDistance = 36;
     controls.target.set(...CAMERA_PRESETS.overview.target);
+
+    const flyToPreset = (pid: CameraPresetId) => {
+      const preset = CAMERA_PRESETS[pid];
+      if (!preset) return;
+      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      gsap.killTweensOf(camera.position);
+      gsap.killTweensOf(controls.target);
+      if (reduced) {
+        camera.position.set(...preset.pos);
+        controls.target.set(...preset.target);
+        return;
+      }
+      gsap.to(camera.position, { x: preset.pos[0], y: preset.pos[1], z: preset.pos[2], duration: 0.95, ease: 'power3.out' });
+      gsap.to(controls.target, { x: preset.target[0], y: preset.target[1], z: preset.target[2], duration: 0.95, ease: 'power3.out' });
+    };
+
     controls.addEventListener('start', () => {
       gsap.killTweensOf(camera.position);
       gsap.killTweensOf(controls.target);
+      setAutoFollow(false);
     });
 
-    // Balanced, glare-free lighting rig
     const hemi = new THREE.HemisphereLight(
       initialDark ? '#9bb0c4' : '#ffffff',
       initialDark ? '#252a30' : '#bdb7aa',
@@ -335,20 +391,17 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
     rim.position.set(-12, 9, -11);
     scene.add(rim);
 
-    // Subtle Night-only overhead floodlight pool (zero glare in Day!)
     const rigSpot = new THREE.SpotLight('#ffebc8', initialDark ? 36 : 0, 22, Math.PI / 3.2, 0.65, 2);
     rigSpot.position.set(0.4, 7.2, 2.0);
     rigSpot.target.position.set(0.5, 1.0, 0.6);
     scene.add(rigSpot);
     scene.add(rigSpot.target);
 
-    // Dedicated non-shadow-casting underground cutaway light so 3–5 m test zone is ALWAYS crystal clear!
     const shoeLight = new THREE.PointLight('#f3f6f8', 18, 12, 1.3);
     shoeLight.position.set(0.0, -4.15, 3.8);
     shoeLight.castShadow = false;
     scene.add(shoeLight);
 
-    // Procedural PBR Textures
     const gaugeDialTex = createGaugeDialTexture();
     const koomeyFaceTex = createKoomeyFaceplateTexture();
     const deckLightTex = createDiamondPlateTexture(false);
@@ -381,7 +434,6 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
       suitCemTex.map, suitCemTex.bumpMap, suitCompTex.map, suitCompTex.bumpMap,
     ];
 
-    // WIDE, 100% OPAQUE Unified Rig Floor Deck (covers Wellhead + Cement Unit + Koomey + Crew)
     const deckMat = new THREE.MeshStandardMaterial({
       map: initialDark ? deckDarkTex : deckLightTex,
       metalness: initialDark ? 0.25 : 0.08,
@@ -402,7 +454,6 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
     deck.receiveShadow = true;
     scene.add(deck);
 
-    // Outer Ground Wellsite Concrete Apron (slightly lower than deck edge)
     const apronMat = new THREE.MeshStandardMaterial({
       color: initialDark ? '#1a1f24' : '#cac5b8',
       roughness: 0.96,
@@ -423,10 +474,9 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
     sceneCtxRef.current = {
       scene, renderer, camera, controls, hemi, key, rim, rigSpot,
       deckMat, apronMat, skyUniforms: sky.uniforms,
-      envLightTex, envDarkTex, deckLightTex, deckDarkTex,
+      envLightTex, envDarkTex, deckLightTex, deckDarkTex, flyToPreset,
     };
 
-    // Wellbore conduit bridging deck down to subsurface casing shoe
     const conduit = new THREE.Mesh(
       new THREE.CylinderGeometry(0.115, 0.115, 2.05, 16),
       new THREE.MeshStandardMaterial({ color: '#0d7377', emissive: '#14b8a6', emissiveIntensity: 0.18, transparent: true, opacity: 0.65, roughness: 0.35 })
@@ -434,7 +484,6 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
     conduit.position.set(0, -0.92, 0);
     scene.add(conduit);
 
-    // Animated Pressurized Fluid Column INSIDE the 3–5 m Open-Hole Test Zone!
     const ratHoleFluidMat = new THREE.MeshStandardMaterial({
       color: '#0e7490',
       emissive: '#14b8a6',
@@ -447,7 +496,6 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
     ratHoleFluid.position.set(0, -4.24, 0);
     scene.add(ratHoleFluid);
 
-    // Expanding Radial Pressure Stress Rings around the 3–5 m open-hole wall during pumping
     const stressRings: THREE.Mesh[] = [];
     for (let ri = 0; ri < 3; ri++) {
       const sMat = new THREE.MeshBasicMaterial({ color: '#f59e0b', transparent: true, opacity: 0.0, side: THREE.DoubleSide });
@@ -458,30 +506,29 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
       scene.add(ring);
     }
 
-    // Active Worker Glowing Ground Ring (shows unmistakably WHO is working!)
     const activeRingMat = new THREE.MeshBasicMaterial({ color: '#14b8a6', transparent: true, opacity: 0.9, side: THREE.DoubleSide });
     const activeRing = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.56, 32), activeRingMat);
     activeRing.rotation.x = -Math.PI * 0.5;
-    activeRing.position.set(4.05, 0.025, 2.45);
+    activeRing.position.set(3.46, 0.025, 2.16);
     scene.add(activeRing);
 
-    // Fig. 1502 Treating Iron Curve from Cement Unit to BOP inlet
+    // EXACT End-to-End Connected Red Fig. 1502 Treating Iron:
+    // Cement Unit right-front brass union (-2.54, 0.62, 0.53) -> Manifold Rack left brass union (-1.98, 0.62, 1.45)
     const hoseCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-2.15, 0.64, -0.10),
-      new THREE.Vector3(-1.35, 0.52, 0.36),
-      new THREE.Vector3(0.55, 0.45, 0.56),
-      new THREE.Vector3(1.92, 0.56, 0.56),
+      new THREE.Vector3(-2.54, 0.62, 0.53),
+      new THREE.Vector3(-2.36, 0.62, 0.85),
+      new THREE.Vector3(-2.18, 0.62, 1.24),
+      new THREE.Vector3(-1.98, 0.62, 1.45),
     ]);
     const hoseMesh = new THREE.Mesh(
-      new THREE.TubeGeometry(hoseCurve, 32, 0.058, 12, false),
-      new THREE.MeshStandardMaterial({ map: redPaint.map, bumpMap: redPaint.bumpMap, bumpScale: 0.012, metalness: 0.2, roughness: 0.42 })
+      new THREE.TubeGeometry(hoseCurve, 24, 0.064, 12, false),
+      new THREE.MeshStandardMaterial({ map: redPaint.map, bumpMap: redPaint.bumpMap, bumpScale: 0.012, metalness: 0.16, roughness: 0.42 })
     );
     hoseMesh.castShadow = true;
     scene.add(hoseMesh);
 
-    // Instanced Pressurized Mud Flow Particles
     const particleCount = 24;
-    const particleGeo = new THREE.SphereGeometry(0.080, 10, 10);
+    const particleGeo = new THREE.SphereGeometry(0.075, 10, 10);
     const particleMat = new THREE.MeshBasicMaterial({ color: '#14b8a6' });
     const particleInst = new THREE.InstancedMesh(particleGeo, particleMat, particleCount);
     particleInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -495,6 +542,8 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
       koomeyLever: THREE.Object3D | null;
       koomeyLedOpen: THREE.Mesh | null;
       koomeyLedClosed: THREE.Mesh | null;
+      cementThrottle: THREE.Object3D | null;
+      cementRunLed: THREE.Mesh | null;
       valveBleed: THREE.Object3D | null;
       valveCement: THREE.Object3D | null;
       plungers: THREE.Object3D[];
@@ -503,7 +552,7 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
       drillBit: THREE.Object3D | null;
       topDrive: THREE.Object3D | null;
       fractures: THREE.Object3D[];
-      crew: Record<string, { root: THREE.Object3D; torso?: THREE.Object3D; rightArm?: THREE.Object3D; leftArm?: THREE.Object3D }>;
+      crew: Record<string, CrewRig>;
       clickableMeshes: Array<{ obj: THREE.Object3D; equipId: string }>;
     } = {
       bopCutaways: [],
@@ -512,6 +561,8 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
       koomeyLever: null,
       koomeyLedOpen: null,
       koomeyLedClosed: null,
+      cementThrottle: null,
+      cementRunLed: null,
       valveBleed: null,
       valveCement: null,
       plungers: [],
@@ -575,7 +626,7 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
         mesh.material = new THREE.MeshStandardMaterial({ map: galvSteel.map, bumpMap: galvSteel.bumpMap, roughnessMap: galvSteel.roughnessMap, bumpScale: 0.016, metalness: 0.65, roughness: 0.46 });
         return;
       }
-      if (n.includes('Chest') || n.includes('Leg_') || n.includes('Upper') || n.includes('Lower') || n.includes('Pelvis') || n.includes('Collar') || n.includes('Pocket')) {
+      if (n.includes('Chest') || n.includes('Leg_') || n.includes('Upper') || n.includes('Lower') || n.includes('ElbowCap') || n.includes('Pelvis') || n.includes('Collar') || n.includes('Pocket')) {
         const tex = n.includes('Driller')
           ? suitDrillerTex
           : n.includes('Roughneck')
@@ -624,7 +675,7 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
           if (obj.name === 'AnnularDomeMain' || obj.name === 'BOPFrontCutaway') registerEquip(obj, 'annular_bop');
           if (obj.name === 'RamBodyBack' || obj.name === 'RamFrontCutaway') registerEquip(obj, 'pipe_ram_bop');
           if (obj.name === 'KoomeyCabinet') registerEquip(obj, 'koomey_panel');
-          if (obj.name === 'ChokeValveBody') registerEquip(obj, 'choke_kill_manifold');
+          if (obj.name === 'ChokeValveBody' || obj.name === 'CementValveBody') registerEquip(obj, 'choke_kill_manifold');
         });
         markDone();
       },
@@ -647,6 +698,8 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
           if (obj.name.startsWith('PumpPlunger_')) refs.plungers.push(obj);
           if (obj.name === 'TankFluidLevel') refs.tankFluid = obj;
           if (obj.name === 'GaugeNeedle_Pump') refs.gaugeNeedle = obj;
+          if (obj.name === 'CementThrottleLever') refs.cementThrottle = obj;
+          if (obj.name === 'CementRunLed' && (obj as THREE.Mesh).isMesh) refs.cementRunLed = obj as THREE.Mesh;
           if (obj.name === 'PumpFluidEnd' || obj.name === 'PumpPowerEnd') registerEquip(obj, 'triplex_pump');
           if (obj.name === 'TankGlassBody') registerEquip(obj, 'displacement_tank');
           if (obj.name === 'TreatingIronLine') registerEquip(obj, 'treating_iron');
@@ -665,7 +718,6 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
       '/models/lot_subsurface_shoe.glb',
       (gltf) => {
         const root = gltf.scene;
-        // CRITICAL: ZERO shadow casting/receiving underground so surface workers NEVER cast shadows onto rock strata!
         prepModel(root, false, false);
         root.position.set(0, -3.75, 0);
         scene.add(root);
@@ -713,8 +765,11 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
           refs.crew[cObj.name] = {
             root: cObj,
             torso: cObj.getObjectByName(`${cObj.name}_Torso`) ?? undefined,
-            rightArm: cObj.getObjectByName(`${cObj.name}_RightArm`) ?? undefined,
+            head: cObj.getObjectByName(`${cObj.name}_Head`) ?? undefined,
             leftArm: cObj.getObjectByName(`${cObj.name}_LeftArm`) ?? undefined,
+            rightArm: cObj.getObjectByName(`${cObj.name}_RightArm`) ?? undefined,
+            leftFore: cObj.getObjectByName(`${cObj.name}_LeftArmFore`) ?? undefined,
+            rightFore: cObj.getObjectByName(`${cObj.name}_RightArmFore`) ?? undefined,
           };
         });
         markDone();
@@ -760,7 +815,7 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
       const dt = Math.min(0.05, (now - lastTs) / 1000);
       lastTs = now;
       const { sim: s, current: cur, cutawayOpen: cut, showPins: pinsOn, speed: spd } = simRef.current;
-      animTime += dt * Math.max(0.2, spd);
+      animTime += dt * Math.max(0.25, spd);
 
       controls.update();
 
@@ -773,8 +828,8 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
         refs.annularPacker.scale.z += (targetXZ - refs.annularPacker.scale.z) * 0.1;
       }
       if (refs.koomeyLever) {
-        const targetRot = cur.bopClosed ? 0.78 : -0.45;
-        refs.koomeyLever.rotation.x += (targetRot - refs.koomeyLever.rotation.x) * 0.1;
+        const targetRot = cur.bopClosed ? 0.55 : -0.45;
+        refs.koomeyLever.rotation.x += (targetRot - refs.koomeyLever.rotation.x) * 0.12;
       }
       if (refs.koomeyLedOpen) {
         (refs.koomeyLedOpen.material as THREE.MeshStandardMaterial).emissiveIntensity = cur.bopClosed ? 0.1 : 1.8;
@@ -783,8 +838,18 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
         (refs.koomeyLedClosed.material as THREE.MeshStandardMaterial).emissiveIntensity = cur.bopClosed ? 2.0 : 0.1;
       }
 
-      if (refs.valveBleed && cur.bleedValveOpen) refs.valveBleed.rotation.y += 0.06 * spd;
-      if (refs.valveCement && cur.cementValveOpen && cur.phaseId === '03_LINE_UP') refs.valveCement.rotation.y += 0.05 * spd;
+      // Cement Operator Console Throttle Lever + Run LED synced with pumpRunning!
+      if (refs.cementThrottle) {
+        const tRot = cur.pumpRunning ? 0.55 : -0.35;
+        refs.cementThrottle.rotation.x += (tRot - refs.cementThrottle.rotation.x) * 0.12;
+      }
+      if (refs.cementRunLed) {
+        (refs.cementRunLed.material as THREE.MeshStandardMaterial).emissiveIntensity = cur.pumpRunning ? 2.2 : 0.1;
+      }
+
+      // Vertical handwheels rotate around local Z axis (facing front +Z!)
+      if (refs.valveBleed && cur.bleedValveOpen) refs.valveBleed.rotation.z += 0.08 * spd;
+      if (refs.valveCement && cur.cementValveOpen && cur.phaseId === '03_LINE_UP') refs.valveCement.rotation.z -= 0.07 * spd;
 
       refs.plungers.forEach((p, idx) => {
         if (cur.pumpRunning) p.position.x = -0.02 + Math.sin(animTime * 9.5 + idx * 2.1) * 0.12;
@@ -811,7 +876,6 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
         refs.topDrive.position.y += (tdTargetY - refs.topDrive.position.y) * 0.04;
       }
 
-      // Vivid Subsurface 3–5 m Test Zone Pressure Visuals!
       const pNorm = Math.min(1, cur.surfacePressure / Math.max(100, s.maxSurfacePressure));
       ratHoleFluidMat.color.set(pNorm > 0.65 ? '#d97706' : '#0d7377');
       ratHoleFluidMat.emissive.set(pNorm > 0.65 ? '#f59e0b' : '#14b8a6');
@@ -836,7 +900,7 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
         fw.scale.set(Math.max(0.01, fracScale), 1, 1);
       });
 
-      // Instanced mud flow beads
+      // Instanced mud flow beads moving along CONNECTED treating iron -> manifold -> down drillpipe!
       const showFlow = cur.pumpRunning || cur.bleedValveOpen;
       particleInst.visible = showFlow;
       if (showFlow) {
@@ -846,10 +910,15 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
         for (let i = 0; i < particleCount; i++) {
           const u = (animTime * 0.55 + i / particleCount) % 1;
           if (cur.pumpRunning) {
-            if (u < 0.45) hoseCurve.getPoint(u / 0.45, tmpPos);
-            else tmpPos.set(0, 1.5 - ((u - 0.45) / 0.55) * 5.2, 0);
+            if (u < 0.32) hoseCurve.getPoint(u / 0.32, tmpPos);
+            else if (u < 0.48) {
+              const f = (u - 0.32) / 0.16;
+              tmpPos.set(-1.98 + f * 1.98, 0.62 - f * 0.08, 1.45 - f * 1.45);
+            } else {
+              tmpPos.set(0, 0.54 - ((u - 0.48) / 0.52) * 4.8, 0);
+            }
           } else {
-            tmpPos.set(-u * 1.9, -0.5 + u * 1.15, 0.48 * u);
+            tmpPos.set(-0.98 * u, 0.54 + u * 0.48, 1.45 * u);
           }
           dummy.position.copy(tmpPos);
           dummy.scale.setScalar(0.85 + 0.25 * Math.sin(animTime * 6 + i));
@@ -859,38 +928,109 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
         particleInst.instanceMatrix.needsUpdate = true;
       }
 
-      // Crew actions + Active Worker glowing ground ring
+      // === FULL-BODY ARTICULATED CREW ANIMATION (EXACT HAND-TO-HARDWARE CONTACT!) ===
       const curStep = OPERATIONAL_STEPS.find((st) => st.id === cur.phaseId) ?? OPERATIONAL_STEPS[0];
       const activeCrewName = ROLE_TO_CREW_OBJ[curStep.activeCrew];
-      const activeStation = CREW_STATIONS[activeCrewName];
-      if (activeStation) {
-        activeRing.position.set(activeStation.pos[0], 0.025, activeStation.pos[2]);
+      const activeRig = refs.crew[activeCrewName];
+      if (activeRig) {
+        activeRing.position.set(activeRig.root.position.x, 0.025, activeRig.root.position.z);
         const pulseS = 1.0 + 0.12 * Math.sin(animTime * 4.5);
         activeRing.scale.set(pulseS, pulseS, 1);
         activeRingMat.color.set(cur.phaseId === '06_LEAK_OFF_EVENT' ? '#f59e0b' : '#14b8a6');
       }
 
+      // 1. Driller — RightArm (local +X, WEST side facing Koomey) physically grips yellow KoomeyLever!
       const driller = refs.crew['Crew_Driller'];
-      if (driller?.rightArm) {
-        const acting = cur.phaseId === '04_CLOSE_BOP' || cur.phaseId === '08_BLEED_OFF_OPEN' || cur.bopClosed;
-        driller.rightArm.rotation.x = acting ? -1.1 + Math.sin(animTime * 2.5) * 0.08 : -0.15 + Math.sin(animTime * 1.1) * 0.03;
-        if (driller.torso) driller.torso.rotation.x = acting ? 0.14 : 0;
+      if (driller) {
+        const pull = cur.bopClosed ? 1 : 0;
+        const acting = cur.phaseId === '04_CLOSE_BOP' || cur.bopClosed;
+        const breath = Math.sin(animTime * 1.9);
+        if (driller.torso) driller.torso.rotation.x = acting ? 0.10 + breath * 0.015 : breath * 0.02;
+        if (driller.head) {
+          driller.head.rotation.y = acting ? 0.18 + Math.sin(animTime * 1.3) * 0.06 : Math.sin(animTime * 0.8) * 0.18;
+        }
+        if (driller.rightArm) {
+          const tgt = acting ? -1.78 + pull * 0.22 : -0.42 + breath * 0.04;
+          driller.rightArm.rotation.x += (tgt - driller.rightArm.rotation.x) * 0.14;
+        }
+        if (driller.rightFore) {
+          const tgtF = acting ? -0.18 + pull * 0.10 : -0.22;
+          driller.rightFore.rotation.x += (tgtF - driller.rightFore.rotation.x) * 0.14;
+        }
+        if (driller.leftArm) driller.leftArm.rotation.x = -0.14 + breath * 0.03;
       }
-      const roughneck = refs.crew['Crew_Roughneck'];
-      if (roughneck?.leftArm && roughneck?.rightArm) {
-        const turning = cur.phaseId === '03_LINE_UP' || cur.phaseId === '08_BLEED_OFF_OPEN' || cur.bleedValveOpen;
-        roughneck.rightArm.rotation.x = turning ? -1.05 + Math.sin(animTime * 5) * 0.25 : -0.12;
-        roughneck.leftArm.rotation.x = turning ? -1.05 - Math.sin(animTime * 5) * 0.25 : -0.12;
-      }
+
+      // 2. Cementer — RightArm physically grips & pushes red CementThrottleLever on new Control Console!
       const cementer = refs.crew['Crew_Cementer'];
-      if (cementer?.rightArm) {
-        cementer.rightArm.rotation.x = cur.pumpRunning ? -0.95 + Math.sin(animTime * 3.5) * 0.08 : -0.14;
+      if (cementer) {
+        const pumping = cur.pumpRunning;
+        const breath = Math.sin(animTime * 2.1 + 1.1);
+        if (cementer.torso) cementer.torso.rotation.x = pumping ? 0.10 + breath * 0.015 : breath * 0.02;
+        if (cementer.head) {
+          // Turn head slightly left toward the PSI pressure gauge while pumping!
+          cementer.head.rotation.y = pumping ? -0.32 + Math.sin(animTime * 1.6) * 0.08 : Math.sin(animTime * 0.9) * 0.15;
+        }
+        if (cementer.rightArm) {
+          const tgt = pumping ? -1.18 + Math.sin(animTime * 3.2) * 0.04 : -0.45 + breath * 0.04;
+          cementer.rightArm.rotation.x += (tgt - cementer.rightArm.rotation.x) * 0.12;
+        }
+        if (cementer.rightFore) {
+          const tgtF = pumping ? -0.58 : -0.28;
+          cementer.rightFore.rotation.x += (tgtF - cementer.rightFore.rotation.x) * 0.12;
+        }
+        if (cementer.leftArm) cementer.leftArm.rotation.x = -0.18 + breath * 0.03;
       }
+
+      // 3. Roughneck — physically steps between Cement Valve (-1.62) & Bleed Choke Valve (-0.98) and cranks with BOTH hands!
+      const roughneck = refs.crew['Crew_Roughneck'];
+      if (roughneck) {
+        const tgtX =
+          cur.phaseId === '03_LINE_UP'
+            ? -1.62
+            : cur.phaseId === '08_BLEED_OFF_OPEN' || cur.bleedValveOpen
+              ? -0.98
+              : -1.30;
+        roughneck.root.position.x += (tgtX - roughneck.root.position.x) * 0.06;
+        const turning = cur.phaseId === '03_LINE_UP' || cur.phaseId === '08_BLEED_OFF_OPEN' || cur.bleedValveOpen;
+        const breath = Math.sin(animTime * 2.0 + 2.2);
+        if (roughneck.torso) roughneck.torso.rotation.x = turning ? 0.14 + breath * 0.02 : breath * 0.02;
+        if (roughneck.head) roughneck.head.rotation.x = turning ? 0.18 : 0;
+        if (roughneck.leftArm && roughneck.rightArm) {
+          if (turning) {
+            roughneck.leftArm.rotation.x = -1.12 + Math.sin(animTime * 5.2) * 0.16;
+            roughneck.rightArm.rotation.x = -1.12 - Math.sin(animTime * 5.2) * 0.16;
+            if (roughneck.leftFore) roughneck.leftFore.rotation.x = -0.35 + Math.cos(animTime * 5.2) * 0.12;
+            if (roughneck.rightFore) roughneck.rightFore.rotation.x = -0.35 - Math.cos(animTime * 5.2) * 0.12;
+          } else {
+            roughneck.leftArm.rotation.x = -0.22 + breath * 0.04;
+            roughneck.rightArm.rotation.x = -0.22 - breath * 0.04;
+            if (roughneck.leftFore) roughneck.leftFore.rotation.x = -0.22;
+            if (roughneck.rightFore) roughneck.rightFore.rotation.x = -0.22;
+          }
+        }
+      }
+
+      // 4. Company Man — living head tracking, clipboard held in left hand, STOP PUMP wave at Step 06!
       const companyMan = refs.crew['Crew_CompanyMan'];
-      if (companyMan?.rightArm) {
+      if (companyMan) {
         const signalStop = cur.phaseId === '06_LEAK_OFF_EVENT';
-        companyMan.rightArm.rotation.x = signalStop ? -2.65 + Math.sin(animTime * 7) * 0.16 : -0.35;
-        companyMan.rightArm.rotation.z = signalStop ? -0.25 : 0;
+        const breath = Math.sin(animTime * 1.8 + 0.7);
+        if (companyMan.torso) companyMan.torso.rotation.x = breath * 0.02;
+        if (companyMan.head) {
+          const lookTarget =
+            cur.phaseId === '05_PUMP_ELASTIC' ? -0.45 : cur.phaseId === '04_CLOSE_BOP' ? 0.45 : Math.sin(animTime * 0.7) * 0.15;
+          companyMan.head.rotation.y += (lookTarget - companyMan.head.rotation.y) * 0.06;
+        }
+        if (companyMan.rightArm) {
+          companyMan.rightArm.rotation.x = signalStop ? -2.55 + Math.sin(animTime * 7) * 0.18 : -0.32 + breath * 0.04;
+          companyMan.rightArm.rotation.z = signalStop ? -0.22 : 0;
+        }
+        if (companyMan.leftArm) {
+          companyMan.leftArm.rotation.x = -0.38;
+        }
+        if (companyMan.leftFore) {
+          companyMan.leftFore.rotation.x = -0.85;
+        }
       }
 
       renderer.render(scene, camera);
@@ -898,14 +1038,13 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
       const cw = container.clientWidth;
       const ch = container.clientHeight;
 
-      // Project Active Worker Floating 3D Action Callout Bubble!
       const bEl = activeBubbleRef.current;
-      if (bEl && activeStation) {
-        projVec.set(activeStation.pos[0], 2.15, activeStation.pos[2]).project(camera);
+      if (bEl && activeRig) {
+        projVec.set(activeRig.root.position.x, 2.15, activeRig.root.position.z).project(camera);
         const vis = projVec.z >= -1 && projVec.z <= 1;
         const bx = (projVec.x * 0.5 + 0.5) * cw;
         const by = (-projVec.y * 0.5 + 0.5) * ch;
-        if (!vis || bx < 75 || bx > cw - 75 || by < 90 || by > ch - 145) {
+        if (!vis || bx < 75 || bx > cw - 75 || by < 92 || by > ch - 145) {
           bEl.style.display = 'none';
         } else {
           bEl.style.display = 'inline-flex';
@@ -1022,14 +1161,30 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
         </div>
       </div>
 
-      {/* Top-End Compact Single-Row Camera Presets & Toggles */}
-      <div className="absolute top-3 end-3 flex flex-col items-end gap-1.5 max-w-[60vw]">
+      {/* Top-End Compact Single-Row Camera Presets & Auto-Cam Toggle */}
+      <div className="absolute top-3 end-3 flex flex-col items-end gap-1.5 max-w-[70vw]">
         <div className="glass-hud flex flex-nowrap gap-1 rounded-[6px] p-1 text-[11px]">
           <button
             type="button"
+            onClick={() => {
+              setAutoFollow((v) => {
+                const next = !v;
+                if (next) lastAutoPhaseRef.current = null;
+                return next;
+              });
+            }}
+            className={`inline-flex items-center gap-1 rounded-[4px] px-2 py-1 font-semibold transition-colors whitespace-nowrap ${
+              autoFollow ? 'bg-[var(--accent-teal)] text-[var(--accent-teal-contrast)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            {autoFollow ? <Video className="h-3.5 w-3.5" /> : <VideoOff className="h-3.5 w-3.5" />}
+            <span className="hidden sm:inline">{lang === 'ar' ? 'تتبع تلقائي' : 'Auto-Cam'}</span>
+          </button>
+          <button
+            type="button"
             onClick={() => setCutawayOpen((v) => !v)}
-            className={`inline-flex items-center gap-1 rounded-[4px] px-2.5 py-1 font-semibold transition-colors whitespace-nowrap ${
-              cutawayOpen ? 'bg-[var(--accent-teal)] text-[var(--accent-teal-contrast)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+            className={`inline-flex items-center gap-1 rounded-[4px] px-2 py-1 font-semibold transition-colors whitespace-nowrap ${
+              cutawayOpen ? 'bg-[var(--surface-inset)] text-[var(--accent-teal)] border border-[var(--accent-teal)]/50' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
             {cutawayOpen ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
@@ -1038,7 +1193,7 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
           <button
             type="button"
             onClick={() => setShowPins((v) => !v)}
-            className={`inline-flex items-center gap-1 rounded-[4px] px-2.5 py-1 font-semibold transition-colors whitespace-nowrap ${
+            className={`inline-flex items-center gap-1 rounded-[4px] px-2 py-1 font-semibold transition-colors whitespace-nowrap ${
               showPins ? 'bg-[var(--surface-inset)] text-[var(--accent-teal)] border border-[var(--accent-teal)]/50' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
@@ -1047,13 +1202,16 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
           </button>
         </div>
 
-        <div className="hidden md:flex flex-nowrap overflow-x-auto max-w-[58vw] gap-1 glass-hud rounded-[6px] p-1 text-[11px]">
+        <div className="hidden md:flex flex-nowrap overflow-x-auto max-w-[68vw] gap-0.5 glass-hud rounded-[6px] p-1 text-[11px]">
           {(Object.keys(CAMERA_PRESETS) as CameraPresetId[]).map((pid) => (
             <button
               key={pid}
               type="button"
-              onClick={() => onSelectPreset(pid)}
-              className={`rounded-[4px] px-2 py-1 font-medium whitespace-nowrap transition-colors ${
+              onClick={() => {
+                setAutoFollow(false);
+                onSelectPreset(pid);
+              }}
+              className={`rounded-[4px] px-1.5 py-1 font-medium whitespace-nowrap transition-colors ${
                 activePreset === pid
                   ? 'bg-[var(--accent-teal-soft)] text-[var(--accent-teal)] border border-[var(--accent-teal)]/40'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
