@@ -387,6 +387,8 @@ def setup_studio_render_and_export(scene, glb_name, preview_name, cam_pos, cam_t
         export_texcoords=True,
         export_normals=True,
         export_materials="EXPORT",
+        export_draco_mesh_compression_enable=True,
+        export_draco_mesh_compression_level=6,
         use_selection=False,
     )
     print(f"EXPORTED {glb_path}")

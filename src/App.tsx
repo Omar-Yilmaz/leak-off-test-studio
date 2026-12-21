@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import {
   Activity,
   BookOpen,
@@ -28,12 +28,17 @@ import {
 import type { CameraPresetId } from './data/lotKnowledge';
 import { UI_COPY, type Lang } from './data/i18n';
 import { Lot3DStage, type ThemeMode } from './scene/Lot3DStage';
-import { Lot2DLab } from './components/Lot2DLab';
-import { LotPlotLab } from './components/LotPlotLab';
-import { EquipmentInspector } from './components/EquipmentInspector';
-import { FormulasAndSources } from './components/FormulasAndSources';
-import { DiagnosticExam } from './components/DiagnosticExam';
 import { PrintableReport } from './components/PrintableReport';
+
+const Lot2DLab = lazy(() => import('./components/Lot2DLab').then((m) => ({ default: m.Lot2DLab })));
+const LotPlotLab = lazy(() => import('./components/LotPlotLab').then((m) => ({ default: m.LotPlotLab })));
+const EquipmentInspector = lazy(() =>
+  import('./components/EquipmentInspector').then((m) => ({ default: m.EquipmentInspector }))
+);
+const FormulasAndSources = lazy(() =>
+  import('./components/FormulasAndSources').then((m) => ({ default: m.FormulasAndSources }))
+);
+const DiagnosticExam = lazy(() => import('./components/DiagnosticExam').then((m) => ({ default: m.DiagnosticExam })));
 
 type WorkspaceId = 'stage3d' | 'lab2d' | 'plot' | 'equipment' | 'study';
 
@@ -106,6 +111,16 @@ export default function App() {
   const [livePumpRunning, setLivePumpRunning] = useState(false);
   const [liveWarningKey, setLiveWarningKey] = useState<'warnBopOpen' | 'warnCementClosed' | 'warnBleedOpen' | null>(null);
   const [liveGradeKind, setLiveGradeKind] = useState<'early' | 'optimal' | 'late' | null>(null);
+  const [swUpdateFn, setSwUpdateFn] = useState<((reloadPage?: boolean) => Promise<void>) | null>(null);
+
+  useEffect(() => {
+    const onSwUpdate = (ev: Event) => {
+      const fn = (ev as CustomEvent<{ updateSW?: (reloadPage?: boolean) => Promise<void> }>).detail?.updateSW;
+      if (fn) setSwUpdateFn(() => fn);
+    };
+    window.addEventListener('lot-sw-update', onSwUpdate);
+    return () => window.removeEventListener('lot-sw-update', onSwUpdate);
+  }, []);
 
   useEffect(() => {
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
@@ -291,7 +306,7 @@ export default function App() {
   return (
     <div className="min-h-screen md:h-screen md:overflow-hidden flex flex-col bg-[var(--surface-canvas)] text-[var(--text-primary)]">
       {/* Stitch v4.0 Top Precision Command Ribbon (52px) */}
-      <header className="print:hidden h-[52px] shrink-0 px-3 sm:px-4 border-b border-[var(--border-hairline)] bg-[var(--surface-shell)] flex items-center justify-between gap-2 z-30">
+      <header className="print:hidden min-h-[52px] pt-[env(safe-area-inset-top)] shrink-0 px-3 sm:px-4 border-b border-[var(--border-hairline)] bg-[var(--surface-shell)] flex items-center justify-between gap-2 z-30">
         {/* Start: Brand Mark + Compact Well Tag */}
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="h-7 w-7 rounded-[5px] bg-[var(--accent-teal-soft)] border border-[var(--accent-teal)]/40 flex items-center justify-center text-[var(--accent-teal)] shrink-0">
@@ -513,7 +528,14 @@ export default function App() {
 
         {workspace === 'lab2d' && (
           <div className="h-[calc(100vh-116px)] md:h-full w-full">
-            <Lot2DLab
+            <Suspense
+              fallback={
+                <div className="flex h-full items-center justify-center text-xs font-semibold text-[var(--text-muted)]">
+                  {lang === 'ar' ? 'جاري فتح المقطع ثنائي الأبعاد...' : 'Loading 2D Lab...'}
+                </div>
+              }
+            >
+              <Lot2DLab
               sim={sim}
               current={cur2d}
               inputs={inputs}
@@ -537,12 +559,20 @@ export default function App() {
               }}
               onSelectEquipment={(id) => setSelectedEquipmentId(id)}
             />
+            </Suspense>
           </div>
         )}
 
         {workspace === 'plot' && (
           <div className="h-[calc(100vh-116px)] md:h-full w-full">
-            <LotPlotLab
+            <Suspense
+              fallback={
+                <div className="flex h-full items-center justify-center text-xs font-semibold text-[var(--text-muted)]">
+                  {lang === 'ar' ? 'جاري فتح مختبر المنحنى...' : 'Loading Plot Lab...'}
+                </div>
+              }
+            >
+              <LotPlotLab
               sim={sim}
               current={curPlot}
               inputs={inputs}
@@ -601,13 +631,21 @@ export default function App() {
                 setLiveWarningKey(null);
               }}
             />
+            </Suspense>
           </div>
         )}
 
         {workspace === 'equipment' && (
           <div className="h-full overflow-y-auto p-3 sm:p-5">
             <div className="mx-auto max-w-[1360px]">
-              <EquipmentInspector
+              <Suspense
+                fallback={
+                  <div className="flex h-48 items-center justify-center text-xs font-semibold text-[var(--text-muted)]">
+                    {lang === 'ar' ? 'جاري تحميل المعدات...' : 'Loading Hardware Inspector...'}
+                  </div>
+                }
+              >
+                <EquipmentInspector
                 selectedId={selectedEquipmentId}
                 lang={lang}
                 onSelect={(id) => setSelectedEquipmentId(id)}
@@ -618,6 +656,7 @@ export default function App() {
                   setPresetVersion((v) => v + 1);
                 }}
               />
+              </Suspense>
             </div>
           </div>
         )}
@@ -648,18 +687,26 @@ export default function App() {
                 </button>
               </div>
 
-              {studyTab === 'formulas' ? (
-                <FormulasAndSources sim={sim} inputs={inputs} lang={lang} />
-              ) : (
-                <DiagnosticExam units={inputs.units} lang={lang} theme={theme} />
-              )}
+              <Suspense
+                fallback={
+                  <div className="flex h-48 items-center justify-center text-xs font-semibold text-[var(--text-muted)]">
+                    {lang === 'ar' ? 'جاري تحميل المحتوى...' : 'Loading Study Lab...'}
+                  </div>
+                }
+              >
+                {studyTab === 'formulas' ? (
+                  <FormulasAndSources sim={sim} inputs={inputs} lang={lang} />
+                ) : (
+                  <DiagnosticExam units={inputs.units} lang={lang} theme={theme} />
+                )}
+              </Suspense>
             </div>
           </div>
         )}
       </main>
 
       {/* Mobile Sticky Bottom 5-Tab Dock */}
-      <nav className="print:hidden md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-[var(--border-hairline)] bg-[var(--surface-shell)] grid grid-cols-5 px-1 py-1.5">
+      <nav className="print:hidden md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-[var(--border-hairline)] bg-[var(--surface-shell)] grid grid-cols-5 px-1 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))]">
         {navItems.map(({ id, labelAr, labelEn, Icon }) => {
           const active = workspace === id;
           return (
@@ -677,6 +724,21 @@ export default function App() {
           );
         })}
       </nav>
+
+      {swUpdateFn && (
+        <div className="print:hidden fixed bottom-20 md:bottom-4 end-3 z-50 glass-hud rounded-[8px] px-3 py-2 flex items-center gap-3 text-xs border border-[var(--accent-teal)]/60">
+          <span className="font-medium text-[var(--text-primary)]">
+            {lang === 'ar' ? 'يتوفر تحديث جديد للتطبيق' : 'App update available'}
+          </span>
+          <button
+            type="button"
+            onClick={() => swUpdateFn(true)}
+            className="rounded-[4px] bg-[var(--accent-teal)] px-2.5 py-1 font-semibold text-[var(--accent-teal-contrast)]"
+          >
+            {lang === 'ar' ? 'تحديث' : 'Reload'}
+          </button>
+        </div>
+      )}
 
       <PrintableReport sim={sim} inputs={inputs} lang={lang} />
     </div>

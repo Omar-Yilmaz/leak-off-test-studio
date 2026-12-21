@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import gsap from 'gsap';
 import {
   ChevronLeft,
@@ -324,8 +325,9 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
     const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 160);
     camera.position.set(...CAMERA_PRESETS.overview.pos);
 
+    const isMobile = window.innerWidth < 768;
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.5 : 2));
     renderer.setSize(width, height);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = initialDark ? 0.98 : 0.92;
@@ -376,7 +378,8 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
     const key = new THREE.DirectionalLight('#fff8ed', initialDark ? 1.35 : 1.65);
     key.position.set(11, 17, 12);
     key.castShadow = true;
-    key.shadow.mapSize.set(2048, 2048);
+    const smSize = isMobile ? 1024 : 2048;
+    key.shadow.mapSize.set(smSize, smSize);
     key.shadow.camera.near = 2;
     key.shadow.camera.far = 48;
     key.shadow.camera.left = -14;
@@ -693,7 +696,11 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
       });
     };
 
+    const dracoLoader = new DRACOLoader();
+    dracoLoader.setDecoderPath('/draco/');
+    dracoLoader.setDecoderConfig({ type: 'wasm' });
     const loader = new GLTFLoader();
+    loader.setDRACOLoader(dracoLoader);
     let remaining = 4;
     const markDone = () => {
       remaining -= 1;
@@ -851,6 +858,12 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
 
     let animTime = 0;
     let lastTs = performance.now();
+    let isHidden = typeof document !== 'undefined' && document.hidden;
+    const onVisibility = () => {
+      isHidden = document.hidden;
+      if (!isHidden) lastTs = performance.now();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
     const projVec = new THREE.Vector3();
     const tmpPos = new THREE.Vector3();
     const tmpNext = new THREE.Vector3();
@@ -858,6 +871,7 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
 
     const animate = (now: number) => {
       rafId = requestAnimationFrame(animate);
+      if (isHidden) return;
       const dt = Math.min(0.05, (now - lastTs) / 1000);
       lastTs = now;
       const { sim: s, current: cur, cutawayOpen: cut, showPins: pinsOn, speed: spd } = simRef.current;
@@ -1115,11 +1129,13 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
 
     return () => {
       cancelAnimationFrame(rafId);
+      document.removeEventListener('visibilitychange', onVisibility);
       resizeObs.disconnect();
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
       gsap.killTweensOf(camera.position);
       gsap.killTweensOf(controls.target);
       controls.dispose();
+      dracoLoader.dispose();
       allDisposableTex.forEach((tx) => tx.dispose());
       renderer.dispose();
       sceneCtxRef.current = null;
@@ -1142,7 +1158,7 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
 
   return (
     <div className="relative h-full w-full overflow-hidden" style={{ backgroundColor: 'var(--stage-bg)' }}>
-      <div ref={containerRef} className="h-full w-full" />
+      <div ref={containerRef} className="h-full w-full touch-none" />
 
       {/* Projected 3D Callout Pins + Live Active Crew Action Bubble */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
