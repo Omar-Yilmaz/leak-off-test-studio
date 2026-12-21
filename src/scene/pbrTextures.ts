@@ -122,6 +122,10 @@ export function createKoomeyFaceplateTexture(): THREE.CanvasTexture {
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
+  // Match Blender's -Y facing UV quad winding so text reads cleanly left-to-right
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.repeat.x = -1;
+  tex.offset.x = 1;
   tex.needsUpdate = true;
   return tex;
 }

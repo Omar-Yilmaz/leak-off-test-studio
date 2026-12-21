@@ -131,7 +131,7 @@ export const Lot3DViewport: React.FC<Lot3DViewportProps> = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const pinElsRef = useRef<Record<string, HTMLButtonElement | null>>({});
   const [cutawayOpen, setCutawayOpen] = useState(true);
-  const [showPins, setShowPins] = useState(true);
+  const [showPins, setShowPins] = useState(() => (typeof window !== 'undefined' ? window.innerWidth >= 640 : true));
   const [showLabels, setShowLabels] = useState(true);
   const [loadingCount, setLoadingCount] = useState(4);
   const [loadError, setLoadError] = useState<string | null>(null);
