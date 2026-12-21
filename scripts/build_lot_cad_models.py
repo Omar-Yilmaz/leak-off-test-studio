@@ -572,17 +572,56 @@ def build_wellhead_bop():
     # Drawworks drum housing grounded on rear rig floor
     build_box("DrawworksHousing", 1.85, 0.96, 0.92, mat_teal, (0, 1.78, 0.48), parent=root, bevel_w=0.03)
     build_cylinder("DrawworksDrum", 0.34, 0.34, 1.15, 18, mat_dark_steel, (0, 1.68, 0.56), (0, math.pi * 0.5, 0), parent=root)
-    # Caged Access Ladder running up rear-left derrick leg
-    lx_b, ly_b = -2.25, 2.02
-    lx_t, ly_t = -1.05, 0.92
-    for side_off in (-0.20, 0.20):
-        build_tube(f"LadderRail_{side_off}", [(lx_b + side_off, ly_b, 0.10), (lx_t + side_off, ly_t, mast_h)], 0.020, mat_rail, 6, parent=root)
-    for k in range(18):
-        f = k / 17.0
-        rz = 0.28 + f * (mast_h - 0.55)
-        rx = lx_b + (lx_t - lx_b) * f
-        ry = ly_b + (ly_t - ly_b) * f
-        build_tube(f"LadderRung_{k}", [(rx - 0.20, ry, rz), (rx + 0.20, ry, rz)], 0.014, mat_rail, 6, parent=root)
+    # API-4F Exterior Caged Access Ladder mounted OUTSIDE the right mast face (y=0, +0.28 m outward standoff, ZERO leg/brace/clamp overlap!)
+    lad_standoff = 0.28
+    lad_half_w = 0.20
+    lad_x_bot = mast_bot + lad_standoff
+    lad_x_top = mast_top + lad_standoff
+    for side_y in (-lad_half_w, lad_half_w):
+        # Continuous inclined side rails from rig floor (z=0.02) up to Crown Deck + vertical step-over grab rails to z=9.22
+        build_tube(
+            f"LadderRail_{side_y}",
+            [
+                (lad_x_bot, side_y, 0.02),
+                (lad_x_top, side_y, mast_h),
+                (lad_x_top, side_y, mast_h + 0.82),
+                (1.16, side_y, mast_h + 0.82),
+            ],
+            0.022,
+            mat_rail,
+            8,
+            parent=root,
+        )
+    # Bolted horizontal steel standoff brackets tying both rails to every right-face horizontal girt
+    for frac in (0.28, 0.56, 0.80, 1.0):
+        gz = 0.04 + (mast_h - 0.04) * frac
+        gx = mast_bot + (mast_top - mast_bot) * frac
+        for side_y in (-lad_half_w, lad_half_w):
+            build_tube(f"LadderStandoff_{frac}_{side_y}", [(gx, side_y, gz), (gx + lad_standoff, side_y, gz)], 0.018, mat_dark_steel, 6, parent=root)
+    # 27 OSHA 0.30 m-spaced rungs spanning strictly between the two side rails
+    for k in range(27):
+        rz = 0.30 + k * 0.30
+        f = (rz - 0.04) / (mast_h - 0.04)
+        rx = mast_bot + (mast_top - mast_bot) * f + lad_standoff
+        build_tube(f"LadderRung_{k}", [(rx, -lad_half_w, rz), (rx, lad_half_w, rz)], 0.014, mat_rail, 6, parent=root)
+    # OSHA Safety Cage (7 curved outward hoops from z=2.4 m to z=8.4 m + 3 continuous vertical cage straps)
+    cage_r = 0.36
+    cage_z_list = [2.4 + i * 1.0 for i in range(7)]
+    cage_angles = [-0.42 * math.pi, 0.0, 0.42 * math.pi]
+    strap_pts = {ai: [] for ai in range(len(cage_angles))}
+    for hi, hz in enumerate(cage_z_list):
+        hf = (hz - 0.04) / (mast_h - 0.04)
+        hx = mast_bot + (mast_top - mast_bot) * hf + lad_standoff
+        hoop_pts = [(hx, -lad_half_w, hz)]
+        for s in range(13):
+            ang = -math.pi * 0.5 + math.pi * (s / 12.0)
+            hoop_pts.append((hx + 0.06 + math.cos(ang) * cage_r, math.sin(ang) * (lad_half_w + 0.14), hz))
+        hoop_pts.append((hx, lad_half_w, hz))
+        build_tube(f"LadderCageHoop_{hi}", hoop_pts, 0.014, mat_rail, 6, parent=root)
+        for ai, ang in enumerate(cage_angles):
+            strap_pts[ai].append((hx + 0.06 + math.cos(ang) * cage_r, math.sin(ang) * (lad_half_w + 0.14), hz))
+    for ai, pts in strap_pts.items():
+        build_tube(f"LadderCageStrap_{ai}", pts, 0.012, mat_rail, 6, parent=root)
 
     # Explosion-Proof Derrick Floodlights on Bolted Leg-Clamp Cantilever Brackets (z=6.30 mid-bay, ZERO tube intersection!)
     flood_z = 6.30

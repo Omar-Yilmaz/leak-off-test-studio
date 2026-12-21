@@ -38,3 +38,7 @@
 ## v4.2.3 — Dual Koomey Joysticks & Zero-Overlap Faceplate (2026-12-21)
 - **Symmetric Dual Selector Levers:** Added `KoomeyLever_PipeRams` (red ball knob, held UP at `OPEN`) beside `KoomeyLever_Annular` (yellow ball knob, pulled DOWN to `CLOSE`), both rigidly mounted in dark-steel boot collars at `z = 1.34 m`.
 - **Zero-Overlap Faceplate Layout:** Rebuilt `createKoomeyFaceplateTexture()` with top-aligned `"ANNULAR BOP"` / `"PIPE RAMS"` titles (`y = 84`), bezel-matched LEDs (`y = 144`, `z = 1.52`), dedicated recessed gate slots (`y = 210..294`, `OPEN` above / `CLOSE` below), and unobstructed bottom `REG/ACC` bar. Verified live on `http://127.0.0.1:5178/` (`0` console errors, Driller hand aligned on yellow knob).
+
+## v4.2.4 — Exterior OSHA-Caged Derrick Access Ladder (2026-12-21)
+- **API-4F Exterior Placement:** Removed the intersecting ladder from the rear-left derrick leg and rebuilt it outside the right mast face (`+0.28 m` outward standoff, centered at `y = 0.0`, bolted horizontal steel standoff brackets to every horizontal girt).
+- **Full Climbing Geometry:** Added 27 evenly-spaced (`0.30 m`) rungs, 7 curved outward OSHA safety cage hoops (`z = 2.4..8.4 m`) tied by 3 continuous vertical cage straps, and top Crown Deck step-over grab rails. Verified live from the rear-right 3/4 view (`0` console errors, zero leg/brace/clamp/Koomey collisions).
