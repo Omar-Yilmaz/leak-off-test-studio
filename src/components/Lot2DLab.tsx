@@ -10,9 +10,9 @@ type ZoomZone = 'full' | 'pump' | 'bop' | 'shoe';
 
 const ZOOM_VIEWBOX: Record<ZoomZone, { vb: [number, number, number, number]; labelAr: string; labelEn: string }> = {
   full: { vb: [0, 0, 1200, 680], labelAr: 'الموقع الكامل', labelEn: 'Full Wellsite' },
-  pump: { vb: [30, 82, 340, 220], labelAr: 'تشريح المضخة الثلاثية', labelEn: 'Zoom: Triplex Pump' },
-  bop: { vb: [440, 125, 310, 200], labelAr: 'تشريح BOP وبراغي API 6B', labelEn: 'Zoom: BOP & Bolts' },
-  shoe: { vb: [425, 395, 385, 250], labelAr: 'الحذاء والشق 3–5 م', labelEn: 'Zoom: Shoe & Fracture' },
+  pump: { vb: [16, 78, 370, 232], labelAr: 'تشريح المضخة الثلاثية', labelEn: 'Zoom: Triplex Pump' },
+  bop: { vb: [420, 125, 340, 210], labelAr: 'تشريح BOP وبراغي API 6B', labelEn: 'Zoom: BOP & Bolts' },
+  shoe: { vb: [396, 392, 530, 268], labelAr: 'الحذاء والشق 3–5 م', labelEn: 'Zoom: Shoe & Fracture' },
 };
 
 interface Lot2DLabProps {
@@ -215,7 +215,7 @@ export const Lot2DLab: React.FC<Lot2DLabProps> = ({
 
             {/* Pump Cutaway Housing */}
             <rect x="82" y="28" width="206" height="140" rx="5" fill="#0F2438" stroke={ink} strokeWidth="1.8" />
-            <text x="185" y="16" textAnchor="middle" fill={ink} fontSize="11.5" fontWeight="700">Triplex Pump Cutaway (Crankshaft + Check Valves)</text>
+            <text x="185" y="16" textAnchor="middle" fill={ink} fontSize="10.5" fontWeight="700">Triplex Pump (Crankshaft + Valves)</text>
 
             {/* 3 Animated Crank Throws + Connecting Rods + Chrome Plungers + Check Valves */}
             {[0, 1, 2].map((i) => {
@@ -346,7 +346,7 @@ export const Lot2DLab: React.FC<Lot2DLabProps> = ({
                 <circle cx={bx} cy="54" r="2.2" fill="#0F2438" />
               </g>
             ))}
-            <text x="68" y="57" textAnchor="start" fill={vermilion} fontSize="9.5" fontWeight="700">API 6B + A193 B7 Bolts</text>
+            <text x="-68" y="57" textAnchor="end" fill={vermilion} fontSize="9.5" fontWeight="700">API 6B + A193 B7 Bolts</text>
 
             {/* Double Pipe Ram BOP */}
             <rect x="-52" y="60" width="104" height="42" rx="3" fill="#B91C1C" stroke={ink} strokeWidth="1.5" />

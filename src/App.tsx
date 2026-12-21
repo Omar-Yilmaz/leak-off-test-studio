@@ -334,8 +334,8 @@ export default function App() {
           <div className="flex items-center gap-2.5 min-w-0">
             <Activity className="h-4.5 w-4.5 text-[var(--accent-signal)] lg:hidden shrink-0" />
             <h1 className="text-sm font-extrabold truncate">
-              {t.brandTitle}
-              <span className="mx-2 text-[var(--border-strong)]">/</span>
+              <span className="hidden sm:inline">{t.brandTitle}</span>
+              <span className="hidden sm:inline mx-2 text-[var(--border-strong)]">/</span>
               <span className="text-[var(--accent-cobalt)] font-bold">
                 {lang === 'ar' ? activeNavTitle.labelAr : activeNavTitle.labelEn}
               </span>

@@ -53,7 +53,7 @@ const CAMERA_PRESETS: Record<
   bop: { pos: [3.2, 2.8, 4.3], target: [0.0, 1.9, 0.0], labelAr: 'مانع الانفجار', labelEn: 'BOP' },
   flanges: { pos: [2.4, 1.5, 2.9], target: [0.0, 1.0, 0.0], labelAr: 'الفلنجات والبراغي', labelEn: 'Bolts' },
   cement_unit: { pos: [-5.6, 2.2, 4.5], target: [-4.2, 0.9, 0.0], labelAr: 'وحدة التسميت', labelEn: 'Pump Unit' },
-  koomey: { pos: [3.3, 1.9, 3.6], target: [2.2, 1.25, 1.55], labelAr: 'لوحة Koomey', labelEn: 'Koomey' },
+  koomey: { pos: [3.1, 1.55, 4.15], target: [2.2, 1.38, 1.65], labelAr: 'لوحة Koomey', labelEn: 'Koomey' },
   shoe: { pos: [1.8, -2.5, 5.9], target: [0.0, -3.55, 0.0], labelAr: 'الحذاء والشق', labelEn: 'Shoe & Frac' },
   crew: { pos: [0.5, 2.3, 6.2], target: [0.0, 1.05, 0.9], labelAr: 'طاقم العمل', labelEn: 'Crew' },
 };
@@ -66,7 +66,7 @@ const WORLD_PINS: Array<{
   labelAr: string;
   labelEn: string;
 }> = [
-  { id: 'pin_td', equipId: 'drillstring_bit', preset: 'overview', pos: [0, 5.8, 0.5], labelAr: 'محرك الحفر العلوي', labelEn: 'Top Drive' },
+  { id: 'pin_td', equipId: 'drillstring_bit', preset: 'overview', pos: [0, 4.95, 0.5], labelAr: 'محرك الحفر العلوي', labelEn: 'Top Drive' },
   { id: 'pin_bop', equipId: 'annular_bop', preset: 'bop', pos: [0, 3.25, 0.72], labelAr: 'مانع الانفجار الحلقي', labelEn: 'Annular BOP' },
   { id: 'pin_bolts', equipId: 'api_flange_bolts', preset: 'flanges', pos: [0.95, 0.95, 0.65], labelAr: 'فلنجات API 6B', labelEn: 'API 6B Bolts' },
   { id: 'pin_koomey', equipId: 'koomey_panel', preset: 'koomey', pos: [2.25, 2.05, 1.55], labelAr: 'لوحة كومي', labelEn: 'Koomey Panel' },
@@ -745,7 +745,7 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
         const visible = projVec.z >= -1 && projVec.z <= 1;
         const x = (projVec.x * 0.5 + 0.5) * cw;
         const y = (-projVec.y * 0.5 + 0.5) * ch;
-        if (!visible || x < 24 || x > cw - 24 || y < 56 || y > ch - 115) {
+        if (!visible || x < 24 || x > cw - 24 || y < 92 || y > ch - 125) {
           el.style.display = 'none';
         } else {
           el.style.display = 'inline-flex';

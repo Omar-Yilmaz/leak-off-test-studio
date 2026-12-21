@@ -145,8 +145,9 @@ export const EquipmentInspector: React.FC<EquipmentInspectorProps> = ({
           </div>
         </div>
 
-        <div className="lot-inset p-4 text-xs text-[var(--text-secondary)] leading-relaxed">
-          <strong className="text-[var(--surface-shell)]">{t.whereNoteTitle}</strong> {t.whereNoteBody}
+        <div className="lot-inset p-4 text-xs text-[var(--text-secondary)] leading-relaxed flex flex-col gap-1">
+          <strong className="text-[var(--accent-cobalt)] block">{t.whereNoteTitle}</strong>
+          <span>{t.whereNoteBody}</span>
         </div>
       </div>
     </div>
