@@ -10,7 +10,7 @@ import {
 } from '../engine/examGenerator';
 import { UI_COPY, type Lang } from '../data/i18n';
 import { LotRealtimePlot } from './LotRealtimePlot';
-import type { ThemeMode } from '../scene/Lot3DViewport';
+import type { ThemeMode } from '../scene/Lot3DStage';
 
 interface DiagnosticExamProps {
   units: UnitSystem;

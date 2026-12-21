@@ -458,8 +458,43 @@ def build_wellhead_bop():
     # Rotary table housing collar above bell nipple
     build_cylinder("RotaryTableCollar", 0.72, 0.72, 0.16, 28, mat_dark_steel, (0, 0, 4.10), parent=root)
 
-    # Drillpipe passing vertically through BOP
-    build_cylinder("DrillpipeThroughBOP", 0.115, 0.115, 5.25, 22, mat_steel, (0, 0, 2.35), parent=root, bevel_w=0.0)
+    # Lower Steel Derrick Mast Section (4 angled corner legs + horizontal girts + X-bracing)
+    mast_h = 6.9
+    mast_bot = 2.05
+    mast_top = 1.18
+    corners_b = [(-mast_bot, -mast_bot), (mast_bot, -mast_bot), (mast_bot, mast_bot), (-mast_bot, mast_bot)]
+    corners_t = [(-mast_top, -mast_top), (mast_top, -mast_top), (mast_top, mast_top), (-mast_top, mast_top)]
+    for i in range(4):
+        bx, by = corners_b[i]
+        tx, ty = corners_t[i]
+        # Skip front-left leg visual thickness slightly? Keep all 4 slender realistic H-girders
+        build_tube(f"DerrickLeg_{i}", [(bx, by, 0.08), (tx, ty, mast_h)], 0.075, mat_dark_steel, 8, parent=root)
+        nx_b, ny_b = corners_b[(i + 1) % 4]
+        nx_t, ny_t = corners_t[(i + 1) % 4]
+        # Horizontal girts & cross-braces on back and sides (leave front bay open for clean camera sightlines)
+        if i != 0:
+            for frac in (0.36, 0.68, 0.96):
+                p0 = (bx + (tx - bx) * frac, by + (ty - by) * frac, 0.08 + (mast_h - 0.08) * frac)
+                p1 = (nx_b + (nx_t - nx_b) * frac, ny_b + (ny_t - ny_b) * frac, 0.08 + (mast_h - 0.08) * frac)
+                build_tube(f"DerrickGirt_{i}_{frac}", [p0, p1], 0.042, mat_dark_steel, 6, parent=root)
+            f0, f1 = 0.36, 0.68
+            q0 = (bx + (tx - bx) * f0, by + (ty - by) * f0, 0.08 + (mast_h - 0.08) * f0)
+            q1 = (nx_b + (nx_t - nx_b) * f1, ny_b + (ny_t - ny_b) * f1, 0.08 + (mast_h - 0.08) * f1)
+            q2 = (nx_b + (nx_t - nx_b) * f0, ny_b + (ny_t - ny_b) * f0, 0.08 + (mast_h - 0.08) * f0)
+            q3 = (bx + (tx - bx) * f1, by + (ty - by) * f1, 0.08 + (mast_h - 0.08) * f1)
+            build_tube(f"DerrickX1_{i}", [q0, q1], 0.030, mat_dark_steel, 6, parent=root)
+            build_tube(f"DerrickX2_{i}", [q2, q3], 0.030, mat_dark_steel, 6, parent=root)
+
+    # Top Drive & Traveling Block hanging on drillstring
+    td_grp = make_empty("TopDriveAssembly", (0, 0, 5.25), parent=root)
+    build_box("TopDriveBody", 0.72, 0.56, 0.88, mat_yellow, (0, 0, 0.25), parent=td_grp, bevel_w=0.04)
+    build_box("TravelingBlock", 0.54, 0.42, 0.74, mat_red, (0, 0, 1.05), parent=td_grp, bevel_w=0.03)
+    build_cylinder("TopDriveQuill", 0.16, 0.16, 0.56, 20, mat_chrome, (0, 0, -0.35), parent=td_grp)
+    for side in (-0.34, 0.34):
+        build_cylinder(f"TopDriveBail_{side}", 0.038, 0.038, 0.72, 10, mat_steel, (side, 0, -0.36), parent=td_grp)
+
+    # Drillpipe passing vertically through BOP up into Top Drive
+    build_cylinder("DrillpipeThroughBOP", 0.115, 0.115, 5.55, 22, mat_steel, (0, 0, 2.50), parent=root, bevel_w=0.0)
     build_cylinder("DrillpipeToolJoint", 0.15, 0.15, 0.36, 22, mat_dark_steel, (0, 0, 4.48), parent=root, bevel_w=0.01)
 
     # Left Choke & Kill Bleed Manifold
@@ -495,8 +530,8 @@ def build_wellhead_bop():
         scene,
         "lot_wellhead_bop.glb",
         "preview_wellhead_bop.png",
-        (5.4, -7.2, 3.4),
-        (0.2, -0.2, 1.85),
+        (6.8, -9.8, 4.4),
+        (0.2, -0.2, 2.85),
         hide_preview_names={"BOPFrontCutaway", "RamFrontCutaway"},
     )
 
@@ -743,10 +778,10 @@ def build_realistic_engineer(root, name, offset_x, suit_rgba, helmet_rgba, mat_s
     build_box(f"{name}_HatRidge", 0.032, 0.21, 0.026, mat_hat, (0, 0.0, 0.334), parent=head, bevel_w=0.008)
     build_box(f"{name}_HatBrim", 0.17, 0.12, 0.020, mat_hat, (0, -0.142, 0.205), (math.radians(8), 0, 0), parent=head, bevel_w=0.008)
 
-    # Articulated Contoured Arms + Sculpted Gloved Hands
-    for side, sx in (("LeftArm", -0.238), ("RightArm", 0.238)):
-        arm = make_empty(f"{name}_{side}", (sx, 0, 0.51), parent=torso)
-        build_sphere(f"{name}_{side}_Shoulder", 0.068, 14, mat_suit, (0, 0, 0), parent=arm)
+    # Articulated Contoured Arms + Sculpted Gloved Hands (tight natural shoulder contour)
+    for side, sx in (("LeftArm", -0.222), ("RightArm", 0.222)):
+        arm = make_empty(f"{name}_{side}", (sx, 0, 0.50), parent=torso)
+        build_sphere(f"{name}_{side}_Shoulder", 0.056, 14, mat_suit, (0, 0, -0.005), scale=(0.95, 0.92, 1.0), parent=arm)
         upper_slices = [(-0.27, 0.049, 0.051, 0, 0), (-0.14, 0.056, 0.058, 0, 0), (0.0, 0.062, 0.064, 0, 0)]
         build_lofted_ellipse(f"{name}_{side}_Upper", upper_slices, mat_suit, segs=14, parent=arm, subsurf_lvl=1)
         fore = make_empty(f"{name}_{side}Fore", (0, 0, -0.27), parent=arm)

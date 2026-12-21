@@ -1,21 +1,12 @@
-# Leak-Off Test Studio (`leak-off-test-studio`) — Product Spec
+# Leak-Off Test Studio v3.0 — Product Specification
 
-## Purpose
-Arabic-first (with bilingual API/SPE technical terms) interactive Petroleum Engineering simulator teaching the **Leak-Off Test (LOT)**, **Formation Integrity Test (FIT)**, and **Extended Leak-Off Test (XLOT)** from first principles to bolt-by-bolt field execution.
+## Vision
+A full-bleed, cinema-grade bilingual (`AR` / `EN`) Petroleum Engineering simulator teaching the **Leak-Off Test (`LOT`)**, **Formation Integrity Test (`FIT`)**, and **Extended Leak-Off Test (`XLOT`)** from first principles to bolt-by-bolt field execution.
 
-## Audience
-Petroleum engineering students (University of Kirkuk & regional programs), drilling engineers, IWCF Level 3/4 candidates, and wellsite trainees.
-
-## Core Modes & Anomalies
-- **Test Modes**: `LOT` (standard leak-off departure), `FIT` (proof test without formation breakdown), `XLOT` (full cycle: LOP -> FBP -> FPP -> ISIP -> FCP).
-- **Conditions**: `NORMAL` (competent cement bond), `CEMENT_CHANNEL` (early nonlinear rollover from channeling), `SURFACE_LEAK` (low plateau + rapid bleed-off from leaking surface valve/union).
-
-## Synchronized Views
-1. **Real-Time Engineering Plot**: Surface Pressure vs. Cumulative Volume (and vs. Time toggle), dashed theoretical linear elastic slope, clickable scrub markers (`LOP`, `FBP`, `FPP`, `ISIP`, `FCP`, `FIT Target`, `Bleed-Off`).
-2. **Realistic 2D Wellbore & Surface Schematic**: Rig floor, BOP stack, standpipe/choke manifold, cementing unit, gauges, drill bit parked inside shoe, highlighted **3–5 m (10–15 ft) open-hole rat-hole**, live mud-compression & fracture propagation, and animated crew actors.
-3. **CAD-Grade 3D WebGL Studio**: Blender 5.3 `bmesh`-built GLB assemblies (`lot_wellhead_bop.glb`, `lot_cement_unit.glb`, `lot_subsurface_shoe.glb`, `lot_crew_characters.glb`), cutaway toggle, camera `flyTo` presets, animated Driller / Roughneck / Cementer / Company Man.
-4. **Bolt-by-Bolt Equipment Inspector**: 16 components from ASTM A193 B7 stud bolts & RX/BX gaskets to casing shoe & rat-hole.
-5. **Formulas, IWCF Mud Window & Sources**: KaTeX equations, live MAASP sheet, worked API & SI examples, and authoritative API/SPE/IWCF bibliography.
-
-## Operational Sequence (8 Steps)
-`01_DRILL_OUT` -> `02_PULL_BIT` -> `03_LINE_UP` -> `04_CLOSE_BOP` -> `05_PUMP_ELASTIC` -> `06_LEAK_OFF_EVENT` -> `07_SHUT_IN_HOLD` -> `08_BLEED_OFF_OPEN`.
+## Dedicated Full-Screen Workspaces
+Every major visual mode gets its **own dedicated edge-to-edge workspace** with **independent playback & ultra-slow motion (`0.25× / 0.5× / 1× / 2×`)**:
+1. **3D Rig Stage (`3D`)**: Full-viewport grounded rig floor, lower steel derrick mast, top drive, cutaway BOP stack, API 6B flanges & bolts, triplex cementing unit, Koomey accumulator panel, weathered geological cutaway, 3–5 m open-hole rat-hole, propagating fracture wings, and 4 animated oilfield engineers with textured FRC coveralls.
+2. **2D Mechanical Cutaway Lab (`2D`)**: Full-viewport high-resolution SVG cross-section with smooth zoom zones (`Full Site`, `Triplex Pump Cutaway` with animated crankshaft & check valves, `BOP & API 6B Bolts Cutaway`, `Shoe & 3–5 m Fracture Cutaway`).
+3. **SPE/IWCF Plot & Live Pump Lab (`PLOT`)**: Full-viewport composite Pressure–Volume & 10-min Shut-In / Bleed-Off pen plotter with **multi-curve comparison overlays** (`LOT`, `FIT`, `XLOT`, `Cement Channel`, `Surface Leak`), hover tangent inspector, and integrated **Hands-On Pump-It-Yourself** mode.
+4. **Equipment & Bolts Dossier (`EQUIP`)**: All 16 field components from ASTM A193 B7 stud bolts & RX/BX metallic gaskets to casing shoe & rat-hole, wired directly to 3D focus cameras.
+5. **Equations, Sources & Exam Lab (`LAB`)**: Live IWCF sheet, Safe Mud Window range bar, worked API/SI examples, authoritative API/SPE bibliography, and randomized IWCF-style diagnostic exam with error-propagation grading.

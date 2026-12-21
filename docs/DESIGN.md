@@ -1,13 +1,15 @@
-# Design System — Dual-Theme Petroleum Engineering Studio (Day & Night)
+# Leak-Off Test Studio v3.0 — Design System (Spatial Floating-Rail Workstation)
 
-## Overview
-Supports seamless **Day Mode (`data-theme="light"`)** and **Night Mode (`data-theme="dark"`)** tailored to real drilling operations (sunlit engineering dossier vs. offshore night-shift doghouse console).
+## Architecture
+Replaces boxed multi-card dashboards with an **edge-to-edge full-viewport Spatial Engineering Workstation**:
+- **Desktop (`>= 1024px`)**: Full-screen `h-screen overflow-hidden` frame, sleek `72px` inline-start vertical navigation rail, minimal floating top bar, and 100% edge-to-edge active workspace stage.
+- **Mobile (`< 1024px`)**: Compact top bar, unobstructed active stage, and sticky bottom 5-tab navigation dock.
 
-## Semantic Tokens
-- **Day Mode (`light`)**: Warm drafting ground `#F6F5F0`, crisp white plates `#FFFFFF`, petroleum navy header shell `#0F2438`, charcoal ink `#14181F`, hairline rules `#DDD8CE`, signal vermilion `#D64218`, drilling cobalt `#125EA8`, safe emerald `#0F7A4D`, ochre `#B4690E`.
-- **Night Mode (`dark`)**: Deep offshore night console `#0B0F17`, elevated steel plates `#121824`, recessed inset `#0F141E`, slate hairline borders `rgba(226,232,240,0.11)`, high-contrast ink `#F1F5F9` / `#94A3B8`, vivid cobalt `#38BDF8`, emerald `#34D399`, signal vermilion `#F97316`, caution `#FBBF24`.
+## Dual Theme Palette
+- **Night Mode (`data-theme="dark"`, default)**: Deep offshore doghouse slate `#080C12`, floating matte panels `rgba(13, 19, 30, 0.88)`, crisp hairlines `rgba(226, 232, 240, 0.12)`, high-contrast ink `#F1F5F9` / `#94A3B8`, Signal Orange-Vermilion `#F97316`, Drilling Cobalt `#38BDF8`, Emerald `#34D399`, Caution `#FBBF24`.
+- **Day Mode (`data-theme="light"`)**: Architectural warm studio `#F2F0EA`, crisp frosted-white panels `rgba(255, 255, 255, 0.92)`, ink `#14181F` / `#4A525E`, Deep Navy `#0F2438`, Signal Vermilion `#D64218`, Drilling Cobalt `#125EA8`, Emerald `#0F7A4D`, Caution `#B4690E`.
 
-## Product Copy & Hygiene
-- Zero internal tool names (`Blender`, `WebGL`, `Three.js`, `KaTeX`, `CAD` clutter) in user-facing UI labels.
-- Bilingual `AR (RTL)` / `EN (LTR)` with logical CSS properties only.
-- Dedicated `@media print` A4 (`210mm × 297mm`) official engineering report rules.
+## Zero-Leak & Accessibility Guarantees
+- Zero internal/dev tool names (`Blender`, `Three.js`, `WebGL`, `KaTeX`, `Blueprint 2D`) anywhere in UI strings.
+- Full bilingual `AR (RTL)` ↔ `EN (LTR)` with logical CSS properties only.
+- Independent `0.25× / 0.5× / 1× / 2×` slow-motion controls on all 3 visual stages.

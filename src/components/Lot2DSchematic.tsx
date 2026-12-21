@@ -2,7 +2,7 @@ import React from 'react';
 import type { CurvePoint, LotSimulationResult, WellInputs } from '../engine/lotPhysics';
 import { CREW_PROFILES, OPERATIONAL_STEPS } from '../data/lotKnowledge';
 import { UI_COPY, type Lang } from '../data/i18n';
-import type { ThemeMode } from '../scene/Lot3DViewport';
+import type { ThemeMode } from '../scene/Lot3DStage';
 
 interface Lot2DSchematicProps {
   sim: LotSimulationResult;

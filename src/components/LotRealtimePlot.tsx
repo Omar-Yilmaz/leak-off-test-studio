@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import type { CurvePoint, LotSimulationResult } from '../engine/lotPhysics';
 import { UI_COPY, type Lang } from '../data/i18n';
-import type { ThemeMode } from '../scene/Lot3DViewport';
+import type { ThemeMode } from '../scene/Lot3DStage';
 
 interface LotRealtimePlotProps {
   sim: LotSimulationResult;

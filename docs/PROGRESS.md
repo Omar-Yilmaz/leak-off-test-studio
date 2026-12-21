@@ -1,0 +1,5 @@
+# Leak-Off Test Studio — Progress Log
+
+- [x] v1.0: Physics engine (`TVD` vs `MD`, `API`/`SI`, `LOT`/`FIT`/`XLOT`, anomalies), unit tests.
+- [x] v2.0: Bilingual `AR/EN`, Diagnostic Exam (error-propagation grading), A4 print report, Day/Night mode, Composite SPE plot, Git init + `graphify-local` AST graph.
+- [x] v3.0: Enforced exact agreed folder structure (`docs/`, `assets/cad_previews/`, `scripts/`, `src/`, `output/reports/`); added Lower Steel Derrick Mast + Top Drive + refined crew + rich procedural PBR textures (weathered industrial paint, woven FRC coveralls, stratified sedimentary rock, un-mirrored Koomey faceplate, gauge dial, diamond-plate deck); replaced boxed dashboard with full-bleed **Spatial Floating-Rail Workstation** and **3 dedicated full-screen workspaces** (`Lot3DStage`, `Lot2DLab` with GSAP cutaway zoom & animated crankshaft/check-valves, `LotPlotLab` with multi-curve comparison overlays & Live Pump mode), each with independent `0.25× / 0.5× / 1× / 2×` ultra-slow motion playback.
