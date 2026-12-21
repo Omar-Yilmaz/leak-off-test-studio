@@ -10,7 +10,7 @@ type ZoomZone = 'full' | 'pump' | 'bop' | 'shoe';
 
 const ZOOM_VIEWBOX: Record<ZoomZone, { vb: [number, number, number, number]; labelAr: string; labelEn: string }> = {
   full: { vb: [0, 0, 1200, 680], labelAr: 'الموقع الكامل', labelEn: 'Full Wellsite' },
-  pump: { vb: [16, 78, 370, 232], labelAr: 'تشريح المضخة الثلاثية', labelEn: 'Zoom: Triplex Pump' },
+  pump: { vb: [12, 76, 336, 224], labelAr: 'تشريح المضخة الثلاثية', labelEn: 'Zoom: Triplex Pump' },
   bop: { vb: [420, 125, 340, 210], labelAr: 'تشريح BOP وبراغي API 6B', labelEn: 'Zoom: BOP & Bolts' },
   shoe: { vb: [396, 392, 530, 268], labelAr: 'الحذاء والشق 3–5 م', labelEn: 'Zoom: Shoe & Fracture' },
 };
@@ -59,14 +59,14 @@ export const Lot2DLab: React.FC<Lot2DLabProps> = ({
   const fracScale = Math.min(1, current.fractureLengthM / 3.2);
   const bitY = current.bitInsideShoe ? 482 : 550;
 
-  const ink = dark ? '#E2E8F0' : '#14181F';
-  const muted = dark ? '#94A3B8' : '#4A525E';
-  const plateBg = dark ? '#111827' : '#FFFFFF';
-  const skyTop = dark ? '#080E18' : '#EBF2F8';
-  const skyBot = dark ? '#121B2B' : '#FAF8F4';
-  const cobalt = dark ? '#38BDF8' : '#125EA8';
-  const vermilion = dark ? '#F97316' : '#D64218';
-  const emerald = dark ? '#34D399' : '#0F7A4D';
+  const ink = dark ? '#F1F0F3' : '#1A1C1E';
+  const muted = dark ? '#AAABAE' : '#5D5E61';
+  const plateBg = dark ? '#1A1D21' : '#FFFFFF';
+  const skyTop = dark ? '#0F1216' : '#E7ECEE';
+  const skyBot = dark ? '#171B20' : '#F4F3EE';
+  const cobalt = dark ? '#14B8A6' : '#0D7377';
+  const vermilion = dark ? '#F59E0B' : '#C27803';
+  const emerald = dark ? '#10B981' : '#0E8A5F';
 
   // Smooth GSAP viewBox zoom animation
   useEffect(() => {
@@ -442,30 +442,31 @@ export const Lot2DLab: React.FC<Lot2DLabProps> = ({
       </div>
 
       {/* Dedicated Bottom Playback & Slow-Mo Dock */}
-      <div className="absolute inset-x-3 bottom-3 z-10 max-w-4xl mx-auto rounded-[4px] border border-[var(--border-hairline)] bg-[var(--surface-plate)]/94 backdrop-blur-md px-3 py-2 shadow-lg flex flex-col gap-1.5">
+      <div className="absolute inset-x-3 bottom-3 z-10 max-w-[860px] mx-auto glass-hud rounded-[8px] px-3.5 py-2.5 flex flex-col gap-1.5">
         <div className="flex items-center justify-between gap-2 text-xs">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: crew.helmetColor }} />
-            <span className="lot-mono text-[11px] font-bold text-[var(--accent-signal)]">0{step.stepNum}/08</span>
-            <span className="font-bold text-[var(--text-primary)] truncate">{lang === 'ar' ? step.titleAr : step.titleEn}</span>
+            <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: crew.helmetColor }} />
+            <span className="font-mono-num text-[11px] font-semibold text-[var(--accent-teal)]">0{step.stepNum}/08</span>
+            <span className="font-semibold text-[var(--text-primary)] truncate">{lang === 'ar' ? step.titleAr : step.titleEn}</span>
           </div>
-          <span className="text-[11px] text-[var(--text-secondary)] hidden sm:inline">
+          <span className="hidden sm:inline-flex items-center gap-1.5 rounded-[4px] border border-[var(--border-hairline)] bg-[var(--surface-inset)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
+            <span className="h-2 w-2 rounded-full" style={{ backgroundColor: crew.helmetColor }} />
             {lang === 'ar' ? crew.nameAr : crew.nameEn}
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          <button type="button" onClick={() => onJumpStep(stepIdx - 1)} disabled={stepIdx === 0} className="lot-btn rounded-[3px] border border-[var(--border-hairline)] p-1 disabled:opacity-35">
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={() => onJumpStep(stepIdx - 1)} disabled={stepIdx === 0} className="lot-btn rounded-[4px] border border-[var(--border-hairline)] p-1.5 disabled:opacity-35">
             {lang === 'ar' ? <ChevronRight className="h-3.5 w-3.5" /> : <ChevronLeft className="h-3.5 w-3.5" />}
           </button>
-          <button type="button" onClick={onTogglePlay} className="lot-btn inline-flex items-center gap-1 rounded-[3px] bg-[var(--accent-signal)] px-2.5 py-1 text-[11px] font-bold text-white">
+          <button type="button" onClick={onTogglePlay} className="lot-btn inline-flex items-center gap-1.5 rounded-[4px] bg-[var(--accent-teal)] px-3 py-1.5 text-[11px] font-semibold text-[var(--accent-teal-contrast)]">
             {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
             <span>{isPlaying ? (lang === 'ar' ? 'إيقاف' : 'Pause') : (lang === 'ar' ? 'تشغيل' : 'Play')}</span>
           </button>
-          <button type="button" onClick={() => onJumpStep(stepIdx + 1)} disabled={stepIdx === 7} className="lot-btn rounded-[3px] border border-[var(--border-hairline)] p-1 disabled:opacity-35">
+          <button type="button" onClick={() => onJumpStep(stepIdx + 1)} disabled={stepIdx === 7} className="lot-btn rounded-[4px] border border-[var(--border-hairline)] p-1.5 disabled:opacity-35">
             {lang === 'ar' ? <ChevronLeft className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
           </button>
-          <button type="button" onClick={onReset} className="lot-btn rounded-[3px] border border-[var(--border-hairline)] p-1 text-[var(--text-secondary)]">
+          <button type="button" onClick={onReset} className="lot-btn rounded-[4px] border border-[var(--border-hairline)] p-1.5 text-[var(--text-secondary)]">
             <RotateCcw className="h-3.5 w-3.5" />
           </button>
           <input
@@ -476,16 +477,16 @@ export const Lot2DLab: React.FC<Lot2DLabProps> = ({
             value={current.tMin}
             onChange={(e) => onScrubTime(Number(e.target.value))}
             aria-label="2D Timeline"
-            className="flex-1 min-w-[100px] accent-[#F97316] cursor-pointer"
+            className="telemetry-slider flex-1 min-w-[100px]"
           />
-          <div className="inline-flex rounded-[3px] border border-[var(--border-hairline)] bg-[var(--surface-inset)] p-0.5 text-[10px] lot-mono">
+          <div className="inline-flex rounded-[4px] border border-[var(--border-hairline)] bg-[var(--surface-inset)] p-0.5 text-[11px] font-mono-num">
             {[0.25, 0.5, 1, 2].map((sp) => (
               <button
                 key={sp}
                 type="button"
                 onClick={() => onChangeSpeed(sp)}
-                className={`lot-btn rounded-[2px] px-1.5 py-0.5 font-bold ${
-                  speed === sp ? 'bg-[var(--accent-cobalt)] text-white' : 'text-[var(--text-muted)]'
+                className={`lot-btn rounded-[3px] px-1.5 py-0.5 font-semibold ${
+                  speed === sp ? 'bg-[var(--accent-teal)] text-[var(--accent-teal-contrast)]' : 'text-[var(--text-muted)]'
                 }`}
               >
                 {sp}×

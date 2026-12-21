@@ -4,103 +4,114 @@
 @layer base {
   :root,
   html[data-theme="light"] {
-    --surface-canvas: #f5f3ee;
+    --surface-canvas: #f4f3ee;
     --surface-plate: #ffffff;
-    --surface-inset: #faf8f4;
-    --surface-shell: #0f2438;
-    --surface-shell-hover: #193754;
-    --shell-text: #f8fafc;
-    --shell-muted: rgba(248, 250, 252, 0.72);
-    --shell-border: rgba(248, 250, 252, 0.18);
-    --shell-control-bg: rgba(255, 255, 255, 0.10);
+    --surface-inset: #eae8e1;
+    --surface-glass: rgba(255, 255, 255, 0.88);
+    --surface-shell: #ffffff;
+    --surface-shell-hover: #eae8e1;
+    --shell-text: #1a1c1e;
+    --shell-muted: #5d5e61;
+    --shell-border: #dcdad2;
+    --shell-control-bg: rgba(26, 28, 30, 0.05);
 
-    --border-hairline: #ddd8ce;
-    --border-strong: #beb7a8;
-    --text-primary: #14181f;
-    --text-secondary: #4a525e;
-    --text-muted: #646c78;
+    --border-hairline: #dcdad2;
+    --border-strong: #c4c1b7;
+    --text-primary: #1a1c1e;
+    --text-secondary: #3f4246;
+    --text-muted: #5d5e61;
 
-    --accent-signal: #d64218;
-    --accent-signal-soft: rgba(214, 66, 24, 0.10);
-    --accent-cobalt: #125ea8;
-    --accent-cobalt-soft: rgba(18, 94, 168, 0.10);
-    --accent-safe: #0f7a4d;
-    --accent-safe-soft: rgba(15, 122, 77, 0.10);
-    --accent-caution: #b4690e;
-    --accent-caution-soft: rgba(180, 105, 14, 0.12);
+    /* Petrol Teal Instrumentation System (v4.0) */
+    --accent-teal: #0d7377;
+    --accent-teal-soft: rgba(13, 115, 119, 0.11);
+    --accent-teal-contrast: #ffffff;
+    /* Keep semantic aliases mapped cleanly to Petrol Teal & status hues */
+    --accent-signal: #0d7377;
+    --accent-signal-soft: rgba(13, 115, 119, 0.11);
+    --accent-cobalt: #0d7377;
+    --accent-cobalt-soft: rgba(13, 115, 119, 0.11);
+    --accent-safe: #0e8a5f;
+    --accent-safe-soft: rgba(14, 138, 95, 0.11);
+    --accent-caution: #c27803;
+    --accent-caution-soft: rgba(194, 120, 3, 0.12);
+    --accent-alarm: #c81e1e;
+    --accent-alarm-soft: rgba(200, 30, 30, 0.11);
 
-    --grid-tint: rgba(20, 24, 31, 0.032);
-    --scrollbar-track: #f5f3ee;
-    --scrollbar-thumb: #c9c3b6;
+    --grid-tint: rgba(26, 28, 30, 0.032);
+    --scrollbar-track: #f4f3ee;
+    --scrollbar-thumb: #c4c1b7;
     --plot-bg: #ffffff;
-    --plot-grid: #e3dfd6;
-    --plot-axis: #14181f;
-    --plot-text: #4a525e;
-    --stage-bg: #ece9e1;
+    --plot-grid: #e4e1d9;
+    --plot-axis: #1a1c1e;
+    --plot-text: #5d5e61;
+    --stage-bg: #e7e4dc;
   }
 
   html[data-theme="dark"] {
-    --surface-canvas: #0b0f17;
-    --surface-plate: #121824;
-    --surface-inset: #0e141e;
-    --surface-shell: #080c13;
-    --surface-shell-hover: #172030;
-    --shell-text: #f1f5f9;
-    --shell-muted: rgba(226, 232, 240, 0.68);
-    --shell-border: rgba(226, 232, 240, 0.14);
-    --shell-control-bg: rgba(255, 255, 255, 0.07);
+    --surface-canvas: #111315;
+    --surface-plate: #1a1d21;
+    --surface-inset: #22262b;
+    --surface-glass: rgba(26, 29, 33, 0.88);
+    --surface-shell: #16181c;
+    --surface-shell-hover: #22262b;
+    --shell-text: #f1f0f3;
+    --shell-muted: #aaabae;
+    --shell-border: #2b3036;
+    --shell-control-bg: rgba(241, 240, 243, 0.06);
 
-    --border-hairline: rgba(226, 232, 240, 0.11);
-    --border-strong: rgba(226, 232, 240, 0.22);
-    --text-primary: #f1f5f9;
-    --text-secondary: #b6c2d2;
-    --text-muted: #8796ab;
+    --border-hairline: #2b3036;
+    --border-strong: #3d444d;
+    --text-primary: #f1f0f3;
+    --text-secondary: #cfd1d6;
+    --text-muted: #aaabae;
 
-    --accent-signal: #f97316;
-    --accent-signal-soft: rgba(249, 115, 22, 0.16);
-    --accent-cobalt: #38bdf8;
-    --accent-cobalt-soft: rgba(56, 189, 248, 0.14);
-    --accent-safe: #34d399;
-    --accent-safe-soft: rgba(52, 211, 153, 0.14);
-    --accent-caution: #fbbf24;
-    --accent-caution-soft: rgba(251, 191, 36, 0.15);
+    /* Petrol Teal Instrumentation System (v4.0 Dark — Matte Warm Obsidian) */
+    --accent-teal: #14b8a6;
+    --accent-teal-soft: rgba(20, 184, 166, 0.14);
+    --accent-teal-contrast: #00201c;
+    --accent-signal: #14b8a6;
+    --accent-signal-soft: rgba(20, 184, 166, 0.14);
+    --accent-cobalt: #14b8a6;
+    --accent-cobalt-soft: rgba(20, 184, 166, 0.14);
+    --accent-safe: #10b981;
+    --accent-safe-soft: rgba(16, 185, 129, 0.14);
+    --accent-caution: #f59e0b;
+    --accent-caution-soft: rgba(245, 158, 11, 0.14);
+    --accent-alarm: #ef4444;
+    --accent-alarm-soft: rgba(239, 68, 68, 0.15);
 
-    --grid-tint: rgba(148, 163, 184, 0.04);
-    --scrollbar-track: #0b0f17;
-    --scrollbar-thumb: rgba(148, 163, 184, 0.25);
-    --plot-bg: #0e141e;
-    --plot-grid: rgba(148, 163, 184, 0.14);
-    --plot-axis: #cbd5e1;
-    --plot-text: #94a3b8;
-    --stage-bg: #111826;
+    --grid-tint: rgba(241, 240, 243, 0.025);
+    --scrollbar-track: #111315;
+    --scrollbar-thumb: rgba(170, 171, 174, 0.25);
+    --plot-bg: #16181c;
+    --plot-grid: rgba(170, 171, 174, 0.13);
+    --plot-axis: #d4d6da;
+    --plot-text: #aaabae;
+    --stage-bg: #111315;
   }
 
   :root {
-    --radius-plate: 4px;
-    --font-ar-body: "IBM Plex Sans Arabic", "Cairo", system-ui, sans-serif;
-    --font-ar-display: "Cairo", "IBM Plex Sans Arabic", system-ui, sans-serif;
+    --radius-plate: 6px;
+    --font-ar-body: "IBM Plex Sans Arabic", "IBM Plex Sans", system-ui, sans-serif;
+    --font-ar-display: "IBM Plex Sans Arabic", "IBM Plex Sans", system-ui, sans-serif;
     --font-en-body: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
-    --font-en-display: "Space Grotesk", "IBM Plex Sans", system-ui, sans-serif;
-    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+    --font-en-display: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
   }
 
   html,
   body {
     background-color: var(--surface-canvas);
-    background-image:
-      linear-gradient(to right, var(--grid-tint) 1px, transparent 1px),
-      linear-gradient(to bottom, var(--grid-tint) 1px, transparent 1px);
-    background-size: 32px 32px;
     color: var(--text-primary);
     -webkit-font-smoothing: antialiased;
     overflow-x: hidden;
-    caret-color: var(--accent-signal);
-    transition: background-color 180ms ease-out, color 180ms ease-out;
+    caret-color: var(--accent-teal);
+    transition: background-color 140ms ease-out, color 140ms ease-out;
   }
 
   html[dir="rtl"] body {
     font-family: var(--font-ar-body);
-    line-height: 1.72;
+    line-height: 1.65;
     letter-spacing: 0;
   }
 
@@ -114,149 +125,203 @@
 
   html[dir="ltr"] body {
     font-family: var(--font-en-body);
-    line-height: 1.55;
+    line-height: 1.5;
   }
 
   html[dir="ltr"] h1,
   html[dir="ltr"] h2,
   html[dir="ltr"] h3 {
     font-family: var(--font-en-display);
-    letter-spacing: -0.02em;
     text-wrap: balance;
   }
 
-  ::selection {
-    background-color: var(--accent-signal-soft);
-    color: var(--text-primary);
+  .font-mono-num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
   }
 
-  :focus-visible {
-    outline: 2px solid var(--accent-signal);
+  button,
+  [role="button"],
+  a,
+  select,
+  input[type="range"] {
+    cursor: pointer;
+  }
+
+  *:focus-visible {
+    outline: 2px solid var(--accent-teal);
     outline-offset: 2px;
   }
+
+  ::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 999px;
+  }
+}
+
+.plate-card {
+  background: var(--surface-plate);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-plate);
+  transition: background-color 140ms ease-out, border-color 140ms ease-out;
+}
+
+.plate-inset,
+.lot-inset {
+  background: var(--surface-inset);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-plate);
 }
 
 .lot-plate {
-  background-color: var(--surface-plate);
+  background: var(--surface-plate);
   border: 1px solid var(--border-hairline);
   border-radius: var(--radius-plate);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
-}
-
-.lot-inset {
-  background-color: var(--surface-inset);
-  border: 1px solid var(--border-hairline);
-  border-radius: var(--radius-plate);
+  transition: background-color 140ms ease-out, border-color 140ms ease-out;
 }
 
 .lot-mono {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  direction: ltr;
-  unicode-bidi: isolate;
+  font-feature-settings: "tnum" 1;
 }
 
 .lot-btn {
-  transition:
-    background-color 140ms ease-out,
-    border-color 140ms ease-out,
-    color 140ms ease-out,
-    transform 110ms ease-out;
-}
-.lot-btn:active:not(:disabled) {
-  transform: scale(0.98);
+  cursor: pointer;
+  transition: background-color 120ms ease-out, border-color 120ms ease-out, color 120ms ease-out, opacity 120ms ease-out;
 }
 
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-::-webkit-scrollbar-track {
-  background: var(--scrollbar-track);
-}
-::-webkit-scrollbar-thumb {
-  background: var(--scrollbar-thumb);
-  border-radius: 2px;
+.glass-hud {
+  background: var(--surface-glass);
+  border: 1px solid var(--border-hairline);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 
-.katex {
-  color: var(--text-primary);
-  font-size: 1.04em;
+.katex,
+.katex-display,
+.katex-html,
+.katex-ltr {
+  direction: ltr !important;
+  unicode-bidi: isolate !important;
 }
-.katex-display {
-  margin: 0.5rem 0;
+
+.katex-ltr {
+  display: inline-block;
+}
+
+.katex-block-ltr {
+  direction: ltr !important;
+  unicode-bidi: isolate !important;
+  text-align: center;
   overflow-x: auto;
-  overflow-y: hidden;
-  padding: 0.35rem 0;
-  direction: ltr;
+  padding: 0.45rem 0.25rem;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
-}
-
-@keyframes lotDashFlow {
+@keyframes flowDash {
   from {
-    stroke-dashoffset: 36;
+    stroke-dashoffset: 32;
   }
   to {
     stroke-dashoffset: 0;
   }
 }
 
-@keyframes lotBeaconPulse {
+.animate-flow {
+  animation: flowDash 0.9s linear infinite;
+}
+
+.animate-flow-slow {
+  animation: flowDash 1.9s linear infinite;
+}
+
+@keyframes fracPulse {
   0%,
   100% {
-    opacity: 0.92;
+    opacity: 0.85;
   }
   50% {
-    opacity: 0.32;
+    opacity: 1;
   }
 }
 
-.lot-flow-fwd {
-  animation: lotDashFlow 0.85s linear infinite;
+.animate-frac-pulse {
+  animation: fracPulse 1.6s ease-in-out infinite;
 }
 
-.lot-pulse-slow {
-  animation: lotBeaconPulse 1.8s ease-in-out infinite;
+@media (prefers-reduced-motion: reduce) {
+  .animate-flow,
+  .animate-flow-slow,
+  .animate-frac-pulse {
+    animation: none !important;
+  }
 }
 
+/* Custom hairline telemetry range slider */
+input[type="range"].telemetry-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--border-strong);
+  outline: none;
+}
+
+input[type="range"].telemetry-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--accent-teal);
+  border: 2px solid var(--surface-plate);
+  box-shadow: 0 0 0 1px var(--accent-teal);
+  transition: transform 120ms ease-out;
+}
+
+input[type="range"].telemetry-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
+}
+
+input[type="range"].telemetry-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--accent-teal);
+  border: 2px solid var(--surface-plate);
+  box-shadow: 0 0 0 1px var(--accent-teal);
+}
+
+/* Clean A4 Engineering Print Styling */
 @media print {
   @page {
     size: A4 portrait;
     margin: 12mm;
   }
-
   html,
   body {
     background: #ffffff !important;
     background-image: none !important;
     color: #000000 !important;
-    width: 100% !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
   }
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+}
 
-  .print-report-sheet svg {
-    max-width: none !important;
-    width: 100% !important;
-    height: auto !important;
-  }
-
-  .print-grid-major {
-    stroke-width: 0.3mm !important;
-  }
-
-  .print-grid-minor {
-    stroke-width: 0.15mm !important;
-  }
-
-  .print-curve {
-    stroke-width: 0.5mm !important;
-  }
+.print-only {
+  display: none;
 }

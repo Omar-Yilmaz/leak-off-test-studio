@@ -11,6 +11,7 @@ import {
   Sun,
   TrendingUp,
   Wrench,
+  X,
 } from 'lucide-react';
 import {
   convertInputsUnits,
@@ -68,7 +69,7 @@ export default function App() {
   const [showSetup, setShowSetup] = useState(false);
   const [selectedEquipmentId, setSelectedEquipmentId] = useState<string | null>('open_hole_rathole');
 
-  // Independent playback states per visual workspace (each has its own time, play, and 0.25x..2x speed!)
+  // Independent playback states per visual lab (each has its own timeline, play, and 0.25x..2x speed)
   const [t3d, setT3d] = useState(0);
   const [play3d, setPlay3d] = useState(false);
   const [speed3d, setSpeed3d] = useState(0.5);
@@ -116,7 +117,6 @@ export default function App() {
     document.documentElement.setAttribute('data-theme', theme);
   }, [theme]);
 
-  // Independent rAF playback hook helper
   const useIndependentTimer = (
     active: boolean,
     spd: number,
@@ -188,7 +188,16 @@ export default function App() {
           nextBled = Math.min(nextV * bleedShare, nextBled + (drop / Math.max(50, sim.linearSlope)) * bleedShare);
           phaseId = '08_BLEED_OFF_OPEN';
         } else if (!livePumpRunning && !liveBleedOpen && last.surfacePressure > 0) {
-          const floor = inputs.condition === 'SURFACE_LEAK' ? 0.15 * last.surfacePressure : inputs.condition === 'CEMENT_CHANNEL' ? 0.6 * targetLop : inputs.mode === 'FIT' ? last.surfacePressure * 0.999 : 0.92 * targetLop;
+          // Physical invariant: during shut-in, pressure can ONLY hold steady or decay — NEVER rise above last reading!
+          const rawFloor =
+            inputs.condition === 'SURFACE_LEAK'
+              ? 0.15 * last.surfacePressure
+              : inputs.condition === 'CEMENT_CHANNEL'
+                ? Math.min(last.surfacePressure * 0.72, 0.6 * targetLop)
+                : inputs.mode === 'FIT'
+                  ? last.surfacePressure * 0.999
+                  : last.surfacePressure * 0.93;
+          const floor = Math.min(last.surfacePressure, rawFloor);
           nextP = Math.max(0, floor + (last.surfacePressure - floor) * 0.94);
           phaseId = '07_SHUT_IN_HOLD';
         } else return prev;
@@ -255,12 +264,12 @@ export default function App() {
     setLivePumpRunning(true);
   };
 
-  const navItems: Array<{ id: WorkspaceId; labelAr: string; labelEn: string; short: string; Icon: React.ElementType }> = [
-    { id: 'stage3d', labelAr: 'المسرح 3D', labelEn: '3D Stage', short: '3D', Icon: Box },
-    { id: 'lab2d', labelAr: 'المقطع 2D', labelEn: '2D Lab', short: '2D', Icon: Layers },
-    { id: 'plot', labelAr: 'المنحنى', labelEn: 'Plot Lab', short: 'PLOT', Icon: TrendingUp },
-    { id: 'equipment', labelAr: 'المعدات', labelEn: 'Hardware', short: '16', Icon: Wrench },
-    { id: 'study', labelAr: 'المعادلات', labelEn: 'Study & Exam', short: 'LAB', Icon: BookOpen },
+  const navItems: Array<{ id: WorkspaceId; labelAr: string; labelEn: string; Icon: React.ElementType }> = [
+    { id: 'stage3d', labelAr: 'المسرح 3D', labelEn: '3D Stage', Icon: Box },
+    { id: 'lab2d', labelAr: 'المقطع 2D', labelEn: '2D Lab', Icon: Layers },
+    { id: 'plot', labelAr: 'المنحنى', labelEn: 'Plot Lab', Icon: TrendingUp },
+    { id: 'equipment', labelAr: 'المعدات', labelEn: 'Hardware', Icon: Wrench },
+    { id: 'study', labelAr: 'المعادلات', labelEn: 'Study & Exam', Icon: BookOpen },
   ];
 
   const activeNavTitle = navItems.find((n) => n.id === workspace)!;
@@ -280,120 +289,131 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen lg:h-screen lg:overflow-hidden flex flex-col lg:flex-row bg-[var(--surface-canvas)] text-[var(--text-primary)]">
-      {/* Desktop Vertical Floating Navigation Rail (72px) */}
-      <aside className="print:hidden hidden lg:flex w-[76px] shrink-0 flex-col items-center justify-between py-3 border-e border-[var(--border-hairline)] bg-[var(--surface-shell)] text-white">
-        <div className="flex flex-col items-center gap-3 w-full px-1.5">
-          <div className="h-10 w-10 rounded-[6px] border border-white/20 bg-white/10 flex items-center justify-center text-amber-300" title={t.brandTitle}>
-            <Activity className="h-5 w-5" />
+    <div className="min-h-screen lg:h-screen lg:overflow-hidden flex flex-col bg-[var(--surface-canvas)] text-[var(--text-primary)]">
+      {/* Stitch v4.0 Top Precision Command Ribbon (52px) */}
+      <header className="print:hidden h-[52px] shrink-0 px-3 sm:px-4 border-b border-[var(--border-hairline)] bg-[var(--surface-shell)] flex items-center justify-between gap-2 z-30">
+        {/* Start: Brand Mark + Compact Well Tag */}
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="h-7 w-7 rounded-[5px] bg-[var(--accent-teal-soft)] border border-[var(--accent-teal)]/40 flex items-center justify-center text-[var(--accent-teal)] shrink-0">
+            <Activity className="h-4 w-4" />
           </div>
-
-          <nav className="flex flex-col gap-1.5 w-full mt-2">
-            {navItems.map(({ id, labelAr, labelEn, Icon }) => {
-              const active = workspace === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => setWorkspace(id)}
-                  className={`lot-btn flex flex-col items-center justify-center gap-1 rounded-[6px] py-2 px-1 text-[10px] font-bold w-full ${
-                    active ? 'bg-[var(--accent-signal)] text-white shadow-sm' : 'text-white/70 hover:text-white hover:bg-white/10'
-                  }`}
-                >
-                  <Icon className="h-4.5 w-4.5" />
-                  <span className="leading-tight text-center">{lang === 'ar' ? labelAr : labelEn}</span>
-                </button>
-              );
-            })}
-          </nav>
+          <div className="flex items-center gap-2 min-w-0">
+            <h1 className="text-[13px] font-semibold tracking-tight text-[var(--text-primary)] truncate">
+              <span className="hidden sm:inline">{t.brandTitle}</span>
+              <span className="sm:hidden text-[var(--accent-teal)]">{lang === 'ar' ? activeNavTitle.labelAr : activeNavTitle.labelEn}</span>
+            </h1>
+            <span className="hidden xl:inline-flex font-mono-num text-[11px] rounded-[4px] border border-[var(--border-hairline)] bg-[var(--surface-inset)] px-2 py-0.5 text-[var(--text-muted)] whitespace-nowrap">
+              {inputs.mode} · {inputs.shoeTvd.toLocaleString()} {u.depth}
+            </span>
+          </div>
         </div>
 
-        <div className="flex flex-col items-center gap-2">
+        {/* Center: Desktop Segmented 5-Lab Switcher */}
+        <nav
+          aria-label="Primary workspaces"
+          className="hidden lg:inline-flex items-center rounded-[6px] border border-[var(--border-hairline)] bg-[var(--surface-inset)] p-0.5 gap-0.5"
+        >
+          {navItems.map(({ id, labelAr, labelEn, Icon }) => {
+            const active = workspace === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setWorkspace(id)}
+                className={`lot-btn inline-flex items-center gap-1.5 rounded-[5px] px-3 py-1.5 text-[12px] font-semibold whitespace-nowrap ${
+                  active
+                    ? 'bg-[var(--accent-teal)] text-[var(--accent-teal-contrast)]'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-plate)]/60'
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                <span>{lang === 'ar' ? labelAr : labelEn}</span>
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* End: Compact Utilities (Theme, Language, Well Setup, A4 Print) */}
+        <div className="flex items-center gap-1.5 text-[12px] shrink-0">
           <button
             type="button"
             onClick={() => setTheme((m) => (m === 'dark' ? 'light' : 'dark'))}
-            className="lot-btn h-9 w-9 rounded-[6px] border border-white/20 bg-white/10 flex items-center justify-center text-white hover:bg-white/20"
+            className="lot-btn h-8 w-8 rounded-[5px] border border-[var(--border-hairline)] bg-[var(--surface-inset)] flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             aria-label="Toggle day or night theme"
           >
-            {theme === 'dark' ? <Sun className="h-4 w-4 text-amber-300" /> : <Moon className="h-4 w-4 text-sky-200" />}
+            {theme === 'dark' ? <Sun className="h-3.5 w-3.5 text-[#F59E0B]" /> : <Moon className="h-3.5 w-3.5 text-[#0D7377]" />}
           </button>
           <button
             type="button"
             onClick={() => setLang((l) => (l === 'ar' ? 'en' : 'ar'))}
-            className="lot-btn h-9 w-9 rounded-[6px] border border-white/20 bg-white/10 flex items-center justify-center text-[11px] lot-mono font-bold text-white hover:bg-white/20"
+            className="lot-btn h-8 px-2 rounded-[5px] border border-[var(--border-hairline)] bg-[var(--surface-inset)] font-mono-num text-[11px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             aria-label="Toggle Arabic or English"
           >
             {lang === 'ar' ? 'EN' : 'AR'}
           </button>
+          <button
+            type="button"
+            onClick={() => setShowSetup((v) => !v)}
+            className={`lot-btn h-8 inline-flex items-center gap-1.5 rounded-[5px] border px-2.5 font-semibold ${
+              showSetup
+                ? 'border-[var(--accent-teal)] bg-[var(--accent-teal)] text-[var(--accent-teal-contrast)]'
+                : 'border-[var(--border-hairline)] bg-[var(--surface-inset)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">{t.paramsToggle}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="lot-btn h-8 inline-flex items-center gap-1.5 rounded-[5px] border border-[var(--border-hairline)] bg-[var(--surface-inset)] px-2.5 font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+          >
+            <Printer className="h-3.5 w-3.5" />
+            <span className="hidden md:inline">{t.printReport}</span>
+          </button>
         </div>
-      </aside>
+      </header>
 
-      {/* Main Column: Slim Top Bar + 100% Edge-to-Edge Active Workspace */}
-      <div className="flex-1 min-w-0 flex flex-col lg:h-screen lg:overflow-hidden">
-        <header className="print:hidden h-12 shrink-0 px-3 sm:px-4 border-b border-[var(--border-hairline)] bg-[var(--surface-plate)] flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <Activity className="h-4.5 w-4.5 text-[var(--accent-signal)] lg:hidden shrink-0" />
-            <h1 className="text-sm font-extrabold truncate">
-              <span className="hidden sm:inline">{t.brandTitle}</span>
-              <span className="hidden sm:inline mx-2 text-[var(--border-strong)]">/</span>
-              <span className="text-[var(--accent-cobalt)] font-bold">
-                {lang === 'ar' ? activeNavTitle.labelAr : activeNavTitle.labelEn}
-              </span>
-            </h1>
-            <span className="hidden md:inline-flex lot-mono text-[10px] rounded-[3px] border border-[var(--border-hairline)] bg-[var(--surface-inset)] px-1.5 py-0.5 text-[var(--text-secondary)]">
-              {inputs.mode} • {inputs.units} • {inputs.condition}
-            </span>
-          </div>
+      {/* Slide-Over Well Setup Drawer (Overlay, doesn't crush viewport) */}
+      {showSetup && (
+        <div className="print:hidden fixed inset-0 z-40 flex justify-end bg-black/40 backdrop-blur-[2px]" onClick={() => setShowSetup(false)}>
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="h-full w-full max-w-sm border-s border-[var(--border-strong)] bg-[var(--surface-plate)] p-4 flex flex-col gap-4 overflow-y-auto text-xs shadow-2xl"
+          >
+            <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-3">
+              <span className="text-sm font-semibold text-[var(--text-primary)]">{t.paramsToggle}</span>
+              <button
+                type="button"
+                onClick={() => setShowSetup(false)}
+                className="rounded-[5px] border border-[var(--border-hairline)] p-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                aria-label="Close setup"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
 
-          <div className="flex items-center gap-1.5 text-xs shrink-0">
-            <button
-              type="button"
-              onClick={() => setTheme((m) => (m === 'dark' ? 'light' : 'dark'))}
-              className="lg:hidden lot-btn rounded-[4px] border border-[var(--border-hairline)] bg-[var(--surface-inset)] p-1.5"
-              aria-label="Toggle theme"
-            >
-              {theme === 'dark' ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4 text-sky-600" />}
-            </button>
-            <button
-              type="button"
-              onClick={() => setLang((l) => (l === 'ar' ? 'en' : 'ar'))}
-              className="lg:hidden lot-btn lot-mono rounded-[4px] border border-[var(--border-hairline)] bg-[var(--surface-inset)] px-2 py-1 text-[11px] font-bold"
-            >
-              {lang === 'ar' ? 'EN' : 'AR'}
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowSetup((v) => !v)}
-              className={`lot-btn inline-flex items-center gap-1 rounded-[4px] border px-2.5 py-1.5 font-semibold ${
-                showSetup ? 'border-[var(--accent-signal)] bg-[var(--accent-signal)] text-white' : 'border-[var(--border-hairline)] bg-[var(--surface-inset)]'
-              }`}
-            >
-              <SlidersHorizontal className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">{t.paramsToggle}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className="lot-btn inline-flex items-center gap-1 rounded-[4px] border border-[var(--border-hairline)] bg-[var(--surface-inset)] px-2.5 py-1.5 font-semibold hover:border-[var(--border-strong)]"
-            >
-              <Printer className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">{t.printReport}</span>
-            </button>
-          </div>
-        </header>
-
-        {/* Expandable Well Setup Overlay Popover */}
-        {showSetup && (
-          <div className="print:hidden border-b border-[var(--border-strong)] bg-[var(--surface-plate)] px-4 py-3 flex flex-col gap-2.5 text-xs shadow-md z-20">
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex rounded-[4px] border border-[var(--border-hairline)] bg-[var(--surface-inset)] p-0.5">
+            <div className="flex flex-col gap-2">
+              <span className="text-[11px] font-semibold text-[var(--text-muted)] uppercase tracking-wider">{lang === 'ar' ? 'نوع الاختبار' : 'Test Mode'}</span>
+              <div className="grid grid-cols-3 gap-1 rounded-[5px] border border-[var(--border-hairline)] bg-[var(--surface-inset)] p-1">
                 {(['LOT', 'FIT', 'XLOT'] as TestMode[]).map((m) => (
-                  <button key={m} type="button" onClick={() => setInputs((p) => ({ ...p, mode: m }))} className={`lot-btn rounded-[3px] px-2.5 py-1 lot-mono font-bold ${inputs.mode === m ? 'bg-[var(--accent-signal)] text-white' : 'text-[var(--text-secondary)]'}`}>
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => setInputs((p) => ({ ...p, mode: m }))}
+                    className={`lot-btn rounded-[4px] py-1.5 font-mono-num font-semibold ${
+                      inputs.mode === m ? 'bg-[var(--accent-teal)] text-[var(--accent-teal-contrast)]' : 'text-[var(--text-secondary)]'
+                    }`}
+                  >
                     {m}
                   </button>
                 ))}
               </div>
-              <div className="inline-flex rounded-[4px] border border-[var(--border-hairline)] bg-[var(--surface-inset)] p-0.5">
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <span className="text-[11px] font-semibold text-[var(--text-muted)] uppercase tracking-wider">{lang === 'ar' ? 'نظام الوحدات' : 'Unit System'}</span>
+              <div className="grid grid-cols-2 gap-1 rounded-[5px] border border-[var(--border-hairline)] bg-[var(--surface-inset)] p-1">
                 {(['API', 'SI'] as UnitSystem[]).map((unit) => (
                   <button
                     key={unit}
@@ -401,23 +421,30 @@ export default function App() {
                     onClick={() => {
                       if (unit !== inputs.units) setInputs((p) => convertInputsUnits(p, unit));
                     }}
-                    className={`lot-btn rounded-[3px] px-2.5 py-1 lot-mono font-bold ${inputs.units === unit ? 'bg-[var(--accent-cobalt)] text-white' : 'text-[var(--text-secondary)]'}`}
+                    className={`lot-btn rounded-[4px] py-1.5 font-mono-num font-semibold ${
+                      inputs.units === unit ? 'bg-[var(--accent-teal)] text-[var(--accent-teal-contrast)]' : 'text-[var(--text-secondary)]'
+                    }`}
                   >
                     {unit}
                   </button>
                 ))}
               </div>
+            </div>
+
+            <label className="flex flex-col gap-1.5">
+              <span className="text-[11px] font-semibold text-[var(--text-muted)] uppercase tracking-wider">{lang === 'ar' ? 'حالة البئر والإسمنت' : 'Well Condition'}</span>
               <select
                 value={inputs.condition}
                 onChange={(e) => setInputs((p) => ({ ...p, condition: e.target.value as TestCondition }))}
-                className="lot-inset px-2.5 py-1.5 text-xs"
+                className="lot-inset px-3 py-2 text-xs text-[var(--text-primary)]"
               >
                 <option value="NORMAL">{t.conditions.NORMAL}</option>
                 <option value="CEMENT_CHANNEL">{t.conditions.CEMENT_CHANNEL}</option>
                 <option value="SURFACE_LEAK">{t.conditions.SURFACE_LEAK}</option>
               </select>
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+            </label>
+
+            <div className="grid grid-cols-2 gap-3">
               {(
                 [
                   ['shoeTvd', `Shoe TVD (${u.depth})`, 10],
@@ -429,203 +456,210 @@ export default function App() {
                 ] as const
               ).map(([key, label, stepVal]) => (
                 <label key={key} className="flex flex-col gap-1">
-                  <span className="text-[var(--text-secondary)] font-semibold">{label}</span>
-                  <input type="number" step={stepVal} value={inputs[key]} onChange={(e) => updateNumField(key, e.target.value)} className="lot-inset lot-mono px-2 py-1" />
+                  <span className="text-[var(--text-secondary)] font-medium">{label}</span>
+                  <input
+                    type="number"
+                    step={stepVal}
+                    value={inputs[key]}
+                    onChange={(e) => updateNumField(key, e.target.value)}
+                    className="lot-inset font-mono-num px-2.5 py-1.5 text-[var(--text-primary)]"
+                  />
                 </label>
               ))}
             </div>
-            {simCompute.error && <div className="text-[var(--accent-signal)] lot-mono">{simCompute.error}</div>}
+
+            {simCompute.error && <div className="rounded-[5px] border border-[var(--accent-alarm)] bg-[var(--accent-alarm-soft)] p-2 text-[var(--accent-alarm)] font-mono-num">{simCompute.error}</div>}
+          </div>
+        </div>
+      )}
+
+      {/* Unobstructed Full-Viewport Active Lab */}
+      <main className="print:hidden flex-1 min-h-0 relative pb-16 lg:pb-0">
+        {workspace === 'stage3d' && (
+          <div className="h-[calc(100vh-116px)] lg:h-full w-full">
+            <Lot3DStage
+              sim={sim}
+              current={cur3d}
+              lang={lang}
+              theme={theme}
+              activePreset={cameraPreset}
+              presetVersion={presetVersion}
+              isPlaying={play3d}
+              speed={speed3d}
+              onTogglePlay={() => {
+                if (t3d >= sim.totalTimeMin - 0.05) setT3d(0);
+                setPlay3d((p) => !p);
+              }}
+              onChangeSpeed={setSpeed3d}
+              onJumpStep={(i) => jumpStep(i, setT3d, setPlay3d)}
+              onScrubTime={(tm) => {
+                setPlay3d(false);
+                setT3d(tm);
+              }}
+              onReset={() => {
+                setPlay3d(false);
+                setT3d(0);
+                setCameraPreset('overview');
+                setPresetVersion((v) => v + 1);
+              }}
+              onSelectPreset={(p) => {
+                setCameraPreset(p);
+                setPresetVersion((v) => v + 1);
+              }}
+              onSelectEquipment={(id) => setSelectedEquipmentId(id)}
+            />
           </div>
         )}
 
-        {/* Active Full-Screen Workspace Stage */}
-        <main className="print:hidden flex-1 min-h-0 relative pb-16 lg:pb-0">
-          {workspace === 'stage3d' && (
-            <div className="h-[calc(100vh-112px)] lg:h-full w-full">
-              <Lot3DStage
-                sim={sim}
-                current={cur3d}
-                lang={lang}
-                theme={theme}
-                activePreset={cameraPreset}
-                presetVersion={presetVersion}
-                isPlaying={play3d}
-                speed={speed3d}
-                onTogglePlay={() => {
-                  if (t3d >= sim.totalTimeMin - 0.05) setT3d(0);
-                  setPlay3d((p) => !p);
-                }}
-                onChangeSpeed={setSpeed3d}
-                onJumpStep={(i) => jumpStep(i, setT3d, setPlay3d)}
-                onScrubTime={(tm) => {
-                  setPlay3d(false);
-                  setT3d(tm);
-                }}
-                onReset={() => {
-                  setPlay3d(false);
-                  setT3d(0);
-                  setCameraPreset('overview');
-                  setPresetVersion((v) => v + 1);
-                }}
-                onSelectPreset={(p) => {
-                  setCameraPreset(p);
-                  setPresetVersion((v) => v + 1);
-                }}
-                onSelectEquipment={(id) => setSelectedEquipmentId(id)}
-              />
-            </div>
-          )}
+        {workspace === 'lab2d' && (
+          <div className="h-[calc(100vh-116px)] lg:h-full w-full">
+            <Lot2DLab
+              sim={sim}
+              current={cur2d}
+              inputs={inputs}
+              lang={lang}
+              theme={theme}
+              isPlaying={play2d}
+              speed={speed2d}
+              onTogglePlay={() => {
+                if (t2d >= sim.totalTimeMin - 0.05) setT2d(0);
+                setPlay2d((p) => !p);
+              }}
+              onChangeSpeed={setSpeed2d}
+              onJumpStep={(i) => jumpStep(i, setT2d, setPlay2d)}
+              onScrubTime={(tm) => {
+                setPlay2d(false);
+                setT2d(tm);
+              }}
+              onReset={() => {
+                setPlay2d(false);
+                setT2d(0);
+              }}
+              onSelectEquipment={(id) => setSelectedEquipmentId(id)}
+            />
+          </div>
+        )}
 
-          {workspace === 'lab2d' && (
-            <div className="h-[calc(100vh-112px)] lg:h-full w-full">
-              <Lot2DLab
-                sim={sim}
-                current={cur2d}
-                inputs={inputs}
-                lang={lang}
-                theme={theme}
-                isPlaying={play2d}
-                speed={speed2d}
-                onTogglePlay={() => {
-                  if (t2d >= sim.totalTimeMin - 0.05) setT2d(0);
-                  setPlay2d((p) => !p);
-                }}
-                onChangeSpeed={setSpeed2d}
-                onJumpStep={(i) => jumpStep(i, setT2d, setPlay2d)}
-                onScrubTime={(tm) => {
-                  setPlay2d(false);
-                  setT2d(tm);
-                }}
-                onReset={() => {
-                  setPlay2d(false);
-                  setT2d(0);
-                }}
-                onSelectEquipment={(id) => setSelectedEquipmentId(id)}
-              />
-            </div>
-          )}
-
-          {workspace === 'plot' && (
-            <div className="h-[calc(100vh-112px)] lg:h-full w-full">
-              <LotPlotLab
-                sim={sim}
-                current={curPlot}
-                inputs={inputs}
-                lang={lang}
-                theme={theme}
-                isPlaying={playPlot}
-                speed={speedPlot}
-                liveMode={livePumpMode}
-                livePoints={livePoints}
-                liveBopClosed={liveBopClosed}
-                liveCementOpen={liveCementOpen}
-                livePumpRunning={livePumpRunning}
-                liveBleedOpen={liveBleedOpen}
-                liveWarning={liveWarningKey ? t.livePump[liveWarningKey] : null}
-                liveGrade={
-                  liveGradeKind
-                    ? {
-                        kind: liveGradeKind,
-                        text: liveGradeKind === 'optimal' ? t.livePump.gradeOptimal : liveGradeKind === 'early' ? t.livePump.gradeEarly : t.livePump.gradeLate,
-                      }
-                    : null
+        {workspace === 'plot' && (
+          <div className="h-[calc(100vh-116px)] lg:h-full w-full">
+            <LotPlotLab
+              sim={sim}
+              current={curPlot}
+              inputs={inputs}
+              lang={lang}
+              theme={theme}
+              isPlaying={playPlot}
+              speed={speedPlot}
+              liveMode={livePumpMode}
+              livePoints={livePoints}
+              liveBopClosed={liveBopClosed}
+              liveCementOpen={liveCementOpen}
+              livePumpRunning={livePumpRunning}
+              liveBleedOpen={liveBleedOpen}
+              liveWarning={liveWarningKey ? t.livePump[liveWarningKey] : null}
+              liveGrade={
+                liveGradeKind
+                  ? {
+                      kind: liveGradeKind,
+                      text: liveGradeKind === 'optimal' ? t.livePump.gradeOptimal : liveGradeKind === 'early' ? t.livePump.gradeEarly : t.livePump.gradeLate,
+                    }
+                  : null
+              }
+              onToggleMode={(live) => {
+                setPlayPlot(false);
+                setLivePumpMode(live);
+                if (live) resetLive();
+              }}
+              onTogglePlay={() => {
+                if (tPlot >= sim.totalTimeMin - 0.05) setTPlot(0);
+                setPlayPlot((p) => !p);
+              }}
+              onChangeSpeed={setSpeedPlot}
+              onScrubTime={(tm) => {
+                setPlayPlot(false);
+                setTPlot(tm);
+              }}
+              onReset={() => {
+                if (livePumpMode) resetLive();
+                else {
+                  setPlayPlot(false);
+                  setTPlot(0);
                 }
-                onToggleMode={(live) => {
-                  setPlayPlot(false);
-                  setLivePumpMode(live);
-                  if (live) resetLive();
-                }}
-                onTogglePlay={() => {
-                  if (tPlot >= sim.totalTimeMin - 0.05) setTPlot(0);
-                  setPlayPlot((p) => !p);
-                }}
-                onChangeSpeed={setSpeedPlot}
-                onScrubTime={(tm) => {
-                  setPlayPlot(false);
-                  setTPlot(tm);
-                }}
-                onReset={() => {
-                  if (livePumpMode) resetLive();
-                  else {
-                    setPlayPlot(false);
-                    setTPlot(0);
-                  }
-                }}
-                onLiveBop={() => {
-                  setLiveBopClosed((v) => !v);
-                  setLiveWarningKey(null);
-                }}
-                onLiveCement={() => {
-                  setLiveCementOpen((v) => !v);
-                  setLiveWarningKey(null);
-                }}
-                onLivePump={handleLivePumpToggle}
-                onLiveBleed={() => {
-                  if (livePumpRunning) setLivePumpRunning(false);
-                  setLiveBleedOpen((v) => !v);
-                  setLiveWarningKey(null);
+              }}
+              onLiveBop={() => {
+                setLiveBopClosed((v) => !v);
+                setLiveWarningKey(null);
+              }}
+              onLiveCement={() => {
+                setLiveCementOpen((v) => !v);
+                setLiveWarningKey(null);
+              }}
+              onLivePump={handleLivePumpToggle}
+              onLiveBleed={() => {
+                if (livePumpRunning) setLivePumpRunning(false);
+                setLiveBleedOpen((v) => !v);
+                setLiveWarningKey(null);
+              }}
+            />
+          </div>
+        )}
+
+        {workspace === 'equipment' && (
+          <div className="h-full overflow-y-auto p-3 sm:p-5">
+            <div className="mx-auto max-w-[1360px]">
+              <EquipmentInspector
+                selectedId={selectedEquipmentId}
+                lang={lang}
+                onSelect={(id) => setSelectedEquipmentId(id)}
+                onJumpTo3D={(preset, equipId) => {
+                  setSelectedEquipmentId(equipId);
+                  setWorkspace('stage3d');
+                  setCameraPreset(preset);
+                  setPresetVersion((v) => v + 1);
                 }}
               />
             </div>
-          )}
+          </div>
+        )}
 
-          {workspace === 'equipment' && (
-            <div className="h-full overflow-y-auto p-3 sm:p-5">
-              <div className="mx-auto max-w-[1360px]">
-                <EquipmentInspector
-                  selectedId={selectedEquipmentId}
-                  lang={lang}
-                  onSelect={(id) => setSelectedEquipmentId(id)}
-                  onJumpTo3D={(preset, equipId) => {
-                    setSelectedEquipmentId(equipId);
-                    setWorkspace('stage3d');
-                    setCameraPreset(preset);
-                    setPresetVersion((v) => v + 1);
-                  }}
-                />
+        {workspace === 'study' && (
+          <div className="h-full overflow-y-auto p-3 sm:p-5">
+            <div className="mx-auto max-w-[1360px] flex flex-col gap-4">
+              <div className="inline-flex self-start rounded-[6px] border border-[var(--border-hairline)] bg-[var(--surface-plate)] p-1 text-xs gap-1">
+                <button
+                  type="button"
+                  onClick={() => setStudyTab('formulas')}
+                  className={`lot-btn inline-flex items-center gap-1.5 rounded-[5px] px-3 py-1.5 font-semibold ${
+                    studyTab === 'formulas' ? 'bg-[var(--accent-teal)] text-[var(--accent-teal-contrast)]' : 'text-[var(--text-secondary)]'
+                  }`}
+                >
+                  <BookOpen className="h-3.5 w-3.5" />
+                  <span>{t.tabs.formulas}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStudyTab('exam')}
+                  className={`lot-btn inline-flex items-center gap-1.5 rounded-[5px] px-3 py-1.5 font-semibold ${
+                    studyTab === 'exam' ? 'bg-[var(--accent-teal)] text-[var(--accent-teal-contrast)]' : 'text-[var(--text-secondary)]'
+                  }`}
+                >
+                  <ClipboardCheck className="h-3.5 w-3.5" />
+                  <span>{t.tabs.exam}</span>
+                </button>
               </div>
+
+              {studyTab === 'formulas' ? (
+                <FormulasAndSources sim={sim} inputs={inputs} lang={lang} />
+              ) : (
+                <DiagnosticExam units={inputs.units} lang={lang} theme={theme} />
+              )}
             </div>
-          )}
+          </div>
+        )}
+      </main>
 
-          {workspace === 'study' && (
-            <div className="h-full overflow-y-auto p-3 sm:p-5">
-              <div className="mx-auto max-w-[1360px] flex flex-col gap-4">
-                <div className="inline-flex self-start rounded-[4px] border border-[var(--border-hairline)] bg-[var(--surface-plate)] p-1 text-xs">
-                  <button
-                    type="button"
-                    onClick={() => setStudyTab('formulas')}
-                    className={`lot-btn inline-flex items-center gap-1.5 rounded-[3px] px-3 py-1.5 font-semibold ${
-                      studyTab === 'formulas' ? 'bg-[var(--surface-shell)] text-white' : 'text-[var(--text-secondary)]'
-                    }`}
-                  >
-                    <BookOpen className="h-3.5 w-3.5" />
-                    <span>{t.tabs.formulas}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setStudyTab('exam')}
-                    className={`lot-btn inline-flex items-center gap-1.5 rounded-[3px] px-3 py-1.5 font-semibold ${
-                      studyTab === 'exam' ? 'bg-[var(--accent-signal)] text-white' : 'text-[var(--text-secondary)]'
-                    }`}
-                  >
-                    <ClipboardCheck className="h-3.5 w-3.5" />
-                    <span>{t.tabs.exam}</span>
-                  </button>
-                </div>
-
-                {studyTab === 'formulas' ? (
-                  <FormulasAndSources sim={sim} inputs={inputs} lang={lang} />
-                ) : (
-                  <DiagnosticExam units={inputs.units} lang={lang} theme={theme} />
-                )}
-              </div>
-            </div>
-          )}
-        </main>
-      </div>
-
-      {/* Mobile Sticky Bottom Dock */}
-      <nav className="print:hidden lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-[var(--border-strong)] bg-[var(--surface-shell)] text-white grid grid-cols-5 px-1 py-1">
+      {/* Mobile Sticky Bottom 5-Tab Dock */}
+      <nav className="print:hidden lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-[var(--border-hairline)] bg-[var(--surface-shell)] grid grid-cols-5 px-1 py-1.5">
         {navItems.map(({ id, labelAr, labelEn, Icon }) => {
           const active = workspace === id;
           return (
@@ -633,8 +667,8 @@ export default function App() {
               key={id}
               type="button"
               onClick={() => setWorkspace(id)}
-              className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-[4px] text-[10px] font-bold ${
-                active ? 'bg-[var(--accent-signal)] text-white' : 'text-white/70'
+              className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-[5px] text-[10px] font-semibold min-h-[44px] ${
+                active ? 'bg-[var(--accent-teal)] text-[var(--accent-teal-contrast)]' : 'text-[var(--text-secondary)]'
               }`}
             >
               <Icon className="h-4 w-4" />

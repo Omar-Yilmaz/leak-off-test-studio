@@ -126,23 +126,34 @@ export const LotPlotLab: React.FC<LotPlotLabProps> = ({
     return win ? win.endMin : sim.totalTimeMin * 0.55;
   }, [sim.phaseWindows, sim.totalTimeMin]);
 
+  const liveShutStart = useMemo(() => {
+    if (!liveMode) return pumpEndTime;
+    const lastPump = [...livePoints].reverse().find((p) => p.phaseId !== '07_SHUT_IN_HOLD' && p.phaseId !== '08_BLEED_OFF_OPEN');
+    return lastPump ? lastPump.tMin : pumpEndTime;
+  }, [liveMode, livePoints, pumpEndTime]);
+
   const { maxV, maxShutT, maxY } = useMemo(() => {
     const allSims = [sim, ...overlaySims.map((o) => o.res)];
-    const mv = Math.max(
-      0.6,
-      ...allSims.map((s) => s.maxVolumePumped * 1.12),
-      activePoints.reduce((m, p) => Math.max(m, p.volumePumped), 0) * 1.1
-    );
-    const ms = Math.max(6, sim.totalTimeMin - pumpEndTime);
+    const liveVolMax = livePoints.reduce((m, p) => Math.max(m, p.volumePumped), 0);
+    const liveShutSpan = liveMode
+      ? Math.max(4, (livePoints[livePoints.length - 1]?.tMin ?? 0) - liveShutStart)
+      : Math.max(6, sim.totalTimeMin - pumpEndTime);
+    const mv = liveMode
+      ? Math.max(0.6, liveVolMax > 0.1 ? liveVolMax * 1.04 : sim.maxVolumePumped * 1.12)
+      : Math.max(
+          0.6,
+          ...allSims.map((s) => s.maxVolumePumped * 1.12),
+          activePoints.reduce((m, p) => Math.max(m, p.volumePumped), 0) * 1.1
+        );
     const my = Math.max(
       150,
       ...allSims.map((s) => s.maxSurfacePressure * 1.2),
       activePoints.reduce((m, p) => Math.max(m, p.surfacePressure), 0) * 1.18
     );
-    return { maxV: mv, maxShutT: ms, maxY: my };
-  }, [sim, overlaySims, activePoints, pumpEndTime]);
+    return { maxV: mv, maxShutT: liveShutSpan, maxY: my };
+  }, [sim, overlaySims, activePoints, pumpEndTime, liveMode, livePoints, liveShutStart]);
 
-  const mapX = (pt: CurvePoint, refPumpEnd = pumpEndTime, refMaxShut = maxShutT) => {
+  const mapX = (pt: CurvePoint, refPumpEnd = liveMode ? liveShutStart : pumpEndTime, refMaxShut = maxShutT) => {
     if (pt.phaseId === '07_SHUT_IN_HOLD' || pt.phaseId === '08_BLEED_OFF_OPEN') {
       const f = Math.max(0, Math.min(1, (pt.tMin - refPumpEnd) / Math.max(1, refMaxShut)));
       return splitX + f * (pad.left + innerW - splitX);
@@ -162,13 +173,13 @@ export const LotPlotLab: React.FC<LotPlotLabProps> = ({
   const linearPts = sim.points.filter((p) => p.linearRefPressure > 0 && p.linearRefPressure <= maxY && p.phaseId !== '07_SHUT_IN_HOLD' && p.phaseId !== '08_BLEED_OFF_OPEN');
 
   const colors = {
-    bg: dark ? '#0C121D' : '#FFFFFF',
-    grid: dark ? '#1E293B' : '#E3DFD6',
-    axis: dark ? '#CBD5E1' : '#14181F',
-    tick: dark ? '#94A3B8' : '#4A525E',
-    linear: dark ? '#38BDF8' : '#125EA8',
-    curve: dark ? '#F97316' : '#D64218',
-    bleed: dark ? '#34D399' : '#0F7A4D',
+    bg: dark ? '#16181C' : '#FFFFFF',
+    grid: dark ? '#2B3036' : '#E4E1D9',
+    axis: dark ? '#D4D6DA' : '#1A1C1E',
+    tick: dark ? '#AAABAE' : '#5D5E61',
+    linear: dark ? '#14B8A6' : '#0D7377',
+    curve: dark ? '#F59E0B' : '#C27803',
+    bleed: dark ? '#10B981' : '#0E8A5F',
   };
 
   const handleMouseMove = (e: React.MouseEvent<SVGSVGElement>) => {
@@ -408,11 +419,11 @@ export const LotPlotLab: React.FC<LotPlotLabProps> = ({
       <div className="lot-plate px-3 py-2 shrink-0 flex flex-wrap items-center gap-2 text-xs">
         {!liveMode ? (
           <>
-            <button type="button" onClick={onTogglePlay} className="lot-btn inline-flex items-center gap-1 rounded-[3px] bg-[var(--accent-signal)] px-3 py-1.5 font-bold text-white">
+            <button type="button" onClick={onTogglePlay} className="lot-btn inline-flex items-center gap-1.5 rounded-[4px] bg-[var(--accent-teal)] px-3 py-1.5 font-semibold text-[var(--accent-teal-contrast)]">
               {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
               <span>{isPlaying ? (lang === 'ar' ? 'إيقاف' : 'Pause') : (lang === 'ar' ? 'تشغيل الراسم' : 'Run Plotter')}</span>
             </button>
-            <button type="button" onClick={onReset} className="lot-btn rounded-[3px] border border-[var(--border-hairline)] p-1.5">
+            <button type="button" onClick={onReset} className="lot-btn rounded-[4px] border border-[var(--border-hairline)] p-1.5 text-[var(--text-secondary)]">
               <RotateCcw className="h-3.5 w-3.5" />
             </button>
             <input
@@ -423,15 +434,15 @@ export const LotPlotLab: React.FC<LotPlotLabProps> = ({
               value={current.tMin}
               onChange={(e) => onScrubTime(Number(e.target.value))}
               aria-label="Plot Pen Timeline"
-              className="flex-1 min-w-[120px] accent-[#F97316] cursor-pointer"
+              className="telemetry-slider flex-1 min-w-[120px]"
             />
-            <div className="inline-flex rounded-[3px] border border-[var(--border-hairline)] bg-[var(--surface-inset)] p-0.5 text-[11px] lot-mono">
+            <div className="inline-flex rounded-[4px] border border-[var(--border-hairline)] bg-[var(--surface-inset)] p-0.5 text-[11px] font-mono-num">
               {[0.25, 0.5, 1, 2].map((sp) => (
                 <button
                   key={sp}
                   type="button"
                   onClick={() => onChangeSpeed(sp)}
-                  className={`lot-btn rounded-[2px] px-2 py-0.5 font-bold ${speed === sp ? 'bg-[var(--accent-cobalt)] text-white' : 'text-[var(--text-muted)]'}`}
+                  className={`lot-btn rounded-[3px] px-2 py-0.5 font-semibold ${speed === sp ? 'bg-[var(--accent-teal)] text-[var(--accent-teal-contrast)]' : 'text-[var(--text-muted)]'}`}
                 >
                   {sp}×
                 </button>
@@ -443,21 +454,21 @@ export const LotPlotLab: React.FC<LotPlotLabProps> = ({
             <button
               type="button"
               onClick={onLiveBop}
-              className={`lot-btn rounded-[3px] border px-3 py-1.5 font-bold ${liveBopClosed ? 'border-[var(--accent-signal)] bg-[var(--accent-signal)] text-white' : 'border-[var(--border-strong)] bg-[var(--surface-inset)]'}`}
+              className={`lot-btn rounded-[4px] border px-3 py-1.5 font-semibold ${liveBopClosed ? 'border-[var(--accent-safe)] bg-[var(--accent-safe)] text-white' : 'border-[var(--border-strong)] bg-[var(--surface-inset)]'}`}
             >
               {liveBopClosed ? (lang === 'ar' ? 'فتح BOP' : 'Open BOP') : (lang === 'ar' ? 'إغلاق BOP' : 'Close BOP')}
             </button>
             <button
               type="button"
               onClick={onLiveCement}
-              className={`lot-btn rounded-[3px] border px-3 py-1.5 font-bold ${liveCementOpen ? 'border-[var(--accent-safe)] bg-[var(--accent-safe)] text-white' : 'border-[var(--border-strong)] bg-[var(--surface-inset)]'}`}
+              className={`lot-btn rounded-[4px] border px-3 py-1.5 font-semibold ${liveCementOpen ? 'border-[var(--accent-teal)] bg-[var(--accent-teal)] text-[var(--accent-teal-contrast)]' : 'border-[var(--border-strong)] bg-[var(--surface-inset)]'}`}
             >
               {liveCementOpen ? (lang === 'ar' ? 'إغلاق خط التسميت' : 'Close Cement') : (lang === 'ar' ? 'فتح خط التسميت' : 'Open Cement')}
             </button>
             <button
               type="button"
               onClick={onLivePump}
-              className={`lot-btn inline-flex items-center gap-1 rounded-[3px] px-4 py-1.5 font-bold text-white ${livePumpRunning ? 'bg-red-600' : 'bg-[var(--accent-cobalt)]'}`}
+              className={`lot-btn inline-flex items-center gap-1 rounded-[4px] px-4 py-1.5 font-semibold text-white ${livePumpRunning ? 'bg-[var(--accent-alarm)]' : 'bg-[var(--accent-teal)] text-[var(--accent-teal-contrast)]'}`}
             >
               {livePumpRunning ? <Square className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
               <span>{livePumpRunning ? (lang === 'ar' ? 'أوقف المضخة' : 'STOP PUMP') : (lang === 'ar' ? 'بدء الضخ' : 'Start Pump')}</span>
@@ -465,16 +476,16 @@ export const LotPlotLab: React.FC<LotPlotLabProps> = ({
             <button
               type="button"
               onClick={onLiveBleed}
-              className={`lot-btn rounded-[3px] border px-3 py-1.5 font-bold ${liveBleedOpen ? 'border-[var(--accent-caution)] bg-[var(--accent-caution)] text-white' : 'border-[var(--border-strong)] bg-[var(--surface-inset)]'}`}
+              className={`lot-btn rounded-[4px] border px-3 py-1.5 font-semibold ${liveBleedOpen ? 'border-[var(--accent-caution)] bg-[var(--accent-caution)] text-white' : 'border-[var(--border-strong)] bg-[var(--surface-inset)]'}`}
             >
               {liveBleedOpen ? (lang === 'ar' ? 'إغلاق التفريغ' : 'Close Bleed') : (lang === 'ar' ? 'فتح التفريغ' : 'Open Bleed')}
             </button>
-            <button type="button" onClick={onReset} className="lot-btn rounded-[3px] border border-[var(--border-hairline)] p-1.5">
+            <button type="button" onClick={onReset} className="lot-btn rounded-[4px] border border-[var(--border-hairline)] p-1.5 text-[var(--text-secondary)]">
               <RotateCcw className="h-3.5 w-3.5" />
             </button>
-            {liveWarning && <span className="text-[var(--accent-signal)] font-semibold">{liveWarning}</span>}
+            {liveWarning && <span className="text-[var(--accent-alarm)] font-semibold">{liveWarning}</span>}
             {liveGrade && (
-              <span className={`font-bold ${liveGrade.kind === 'optimal' ? 'text-[var(--accent-safe)]' : 'text-[var(--accent-caution)]'}`}>
+              <span className={`font-semibold ${liveGrade.kind === 'optimal' ? 'text-[var(--accent-safe)]' : 'text-[var(--accent-caution)]'}`}>
                 {liveGrade.text}
               </span>
             )}

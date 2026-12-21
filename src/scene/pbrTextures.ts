@@ -230,15 +230,17 @@ export function createGaugeDialTexture(): THREE.CanvasTexture {
   }
 
   ctx.font = 'bold 24px sans-serif';
-  ctx.fillStyle = '#0f2438';
+  ctx.fillStyle = '#0d7377';
   ctx.textAlign = 'center';
   ctx.fillText('SPP / LOT', 256, 336);
   ctx.font = 'bold 22px monospace';
-  ctx.fillStyle = '#d64218';
+  ctx.fillStyle = '#c81e1e';
   ctx.fillText('PSI', 256, 368);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
+  // glTF UV origin is top-left (V flipped on Blender export)
+  tex.flipY = false;
   tex.needsUpdate = true;
   return tex;
 }
@@ -249,48 +251,45 @@ export function createKoomeyFaceplateTexture(): THREE.CanvasTexture {
   c.height = 384;
   const ctx = c.getContext('2d')!;
 
-  ctx.fillStyle = '#0f2438';
+  ctx.fillStyle = '#111315';
   ctx.fillRect(0, 0, 512, 384);
-  ctx.strokeStyle = '#cbd5e1';
+  ctx.strokeStyle = '#3d444d';
   ctx.lineWidth = 6;
   ctx.strokeRect(14, 14, 484, 356);
 
-  ctx.fillStyle = '#f97316';
-  ctx.fillRect(22, 22, 468, 48);
+  ctx.fillStyle = '#0d7377';
+  ctx.fillRect(22, 22, 468, 52);
   ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 24px sans-serif';
+  ctx.font = 'bold 23px sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('BOP CONTROL — KOOMEY 3000 PSI', 256, 46);
+  ctx.fillText('BOP CONTROL — KOOMEY 3000 PSI', 256, 48);
 
   ctx.font = 'bold 22px monospace';
-  ctx.fillStyle = '#4ade80';
+  ctx.fillStyle = '#10b981';
   ctx.fillText('OPEN', 132, 118);
-  ctx.fillStyle = '#f87171';
+  ctx.fillStyle = '#ef4444';
   ctx.fillText('CLOSE', 380, 118);
 
-  ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+  ctx.strokeStyle = 'rgba(255,255,255,0.20)';
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(256, 86);
-  ctx.lineTo(256, 350);
+  ctx.moveTo(256, 88);
+  ctx.lineTo(256, 348);
   ctx.stroke();
 
   ctx.font = 'bold 20px sans-serif';
-  ctx.fillStyle = '#e2e8f0';
-  ctx.fillText('ANNULAR BOP', 132, 270);
-  ctx.fillText('PIPE RAMS', 380, 270);
+  ctx.fillStyle = '#f1f0f3';
+  ctx.fillText('ANNULAR BOP', 132, 268);
+  ctx.fillText('PIPE RAMS', 380, 268);
   ctx.font = '15px monospace';
-  ctx.fillStyle = '#94a3b8';
+  ctx.fillStyle = '#14b8a6';
   ctx.fillText('REG: 1500 PSI  •  ACC: 3000 PSI', 256, 336);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  // Flip both axes cleanly so Blender's -Y facing UV quad reads upright left-to-right
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(-1, -1);
-  tex.offset.set(1, 1);
+  // glTF UV origin is top-left (V flipped on Blender export) -> flipY=false reads upright L-to-R!
+  tex.flipY = false;
   tex.needsUpdate = true;
   return tex;
 }
@@ -301,10 +300,10 @@ export function createDiamondPlateTexture(darkMode: boolean): THREE.CanvasTextur
   c.height = 256;
   const ctx = c.getContext('2d')!;
 
-  ctx.fillStyle = darkMode ? '#1b2230' : '#ccc6b9';
+  ctx.fillStyle = darkMode ? '#1e2228' : '#d2cec4';
   ctx.fillRect(0, 0, 256, 256);
 
-  ctx.strokeStyle = darkMode ? 'rgba(148,163,184,0.16)' : 'rgba(20,24,31,0.14)';
+  ctx.strokeStyle = darkMode ? 'rgba(170,171,174,0.16)' : 'rgba(26,28,30,0.14)';
   ctx.lineWidth = 2;
   ctx.strokeRect(1, 1, 254, 254);
 

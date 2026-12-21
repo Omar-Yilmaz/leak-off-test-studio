@@ -1,15 +1,25 @@
-# Leak-Off Test Studio v3.0 — Design System (Spatial Floating-Rail Workstation)
+# DESIGN.md — Leak-Off Test Studio v4.0
 
-## Architecture
-Replaces boxed multi-card dashboards with an **edge-to-edge full-viewport Spatial Engineering Workstation**:
-- **Desktop (`>= 1024px`)**: Full-screen `h-screen overflow-hidden` frame, sleek `72px` inline-start vertical navigation rail, minimal floating top bar, and 100% edge-to-edge active workspace stage.
-- **Mobile (`< 1024px`)**: Compact top bar, unobstructed active stage, and sticky bottom 5-tab navigation dock.
+**Visual Direction:** Swiss Technical Instrumentation / Offshore Telemetry Console
+(Generated & aligned with Stitch Design project `projects/4755630507049708869` + `ui-ux-pro-max`.)
 
-## Dual Theme Palette
-- **Night Mode (`data-theme="dark"`, default)**: Deep offshore doghouse slate `#080C12`, floating matte panels `rgba(13, 19, 30, 0.88)`, crisp hairlines `rgba(226, 232, 240, 0.12)`, high-contrast ink `#F1F5F9` / `#94A3B8`, Signal Orange-Vermilion `#F97316`, Drilling Cobalt `#38BDF8`, Emerald `#34D399`, Caution `#FBBF24`.
-- **Day Mode (`data-theme="light"`)**: Architectural warm studio `#F2F0EA`, crisp frosted-white panels `rgba(255, 255, 255, 0.92)`, ink `#14181F` / `#4A525E`, Deep Navy `#0F2438`, Signal Vermilion `#D64218`, Drilling Cobalt `#125EA8`, Emerald `#0F7A4D`, Caution `#B4690E`.
+## Palette
+- **Primary Accent (Zero generic blue / Zero Tailwind orange):** Industrial Petrol Teal
+  - Night (`dark`): `#14B8A6` (deep `#0D7377`)
+  - Day (`light`): `#0D7377`
+- **Surfaces:**
+  - Night (`Matte Warm Obsidian`): Canvas `#111315`, Elevated `#1A1D21`, Inset `#22262B`, Hairline `#2B3036`
+  - Day (`Drafting Alabaster`): Canvas `#F4F3EE`, Elevated `#FFFFFF`, Inset `#EAE8E1`, Hairline `#DCDAD2`
+- **Semantic Status:**
+  - Safe / Closed BOP: Emerald `#10B981` (dark) / `#0E8A5F` (light)
+  - LOP Caution: Amber `#F59E0B` (dark) / `#C27803` (light)
+  - Formation Breakdown / Alarm: Crimson `#EF4444` (dark) / `#C81E1E` (light)
 
-## Zero-Leak & Accessibility Guarantees
-- Zero internal/dev tool names (`Blender`, `Three.js`, `WebGL`, `KaTeX`, `Blueprint 2D`) anywhere in UI strings.
-- Full bilingual `AR (RTL)` ↔ `EN (LTR)` with logical CSS properties only.
-- Independent `0.25× / 0.5× / 1× / 2×` slow-motion controls on all 3 visual stages.
+## Typography
+- **Bilingual UI:** `IBM Plex Sans Arabic` (RTL) + `IBM Plex Sans` (LTR)
+- **Telemetry / Numerals:** `IBM Plex Mono` with `font-variant-numeric: tabular-nums`
+
+## Layout Shell
+- **Desktop (`>= 1024px`):** Slim `52px` top Command Ribbon with centered segmented 5-lab switcher (`3D Stage`, `2D Lab`, `Plot Lab`, `Hardware`, `Study & Exam`) + compact right utilities (`Day/Night`, `AR/EN`, `Well Setup`, `A4 Print`). Full-bleed viewport below (~85% unobstructed area).
+- **Mobile (`< 1024px`):** Compact top bar + sticky bottom 5-tab dock (`min 44px` tap targets, zero horizontal overflow).
+- **Floating Bottom Cinema Deck (`max-w-[860px]`):** Step badge, imperative title, active crew role pill, 1-line narration, scrub bar, and dedicated slow-motion (`0.25× / 0.5× / 1× / 2×`).
