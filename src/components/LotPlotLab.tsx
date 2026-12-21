@@ -206,12 +206,17 @@ export const LotPlotLab: React.FC<LotPlotLabProps> = ({
   const curY = mapY(current.surfacePressure);
 
   const toggleOverlay = (id: OverlayId) => setOverlays((prev) => ({ ...prev, [id]: !prev[id] }));
+  const cycleSpeed = () => {
+    const steps = [0.25, 0.5, 1, 2];
+    const idx = steps.indexOf(speed);
+    onChangeSpeed(steps[(idx + 1) % steps.length]);
+  };
 
   return (
-    <div className="h-full w-full flex flex-col gap-2.5 p-3 overflow-hidden">
+    <div className="h-full w-full flex flex-col gap-2 p-2 sm:p-3 overflow-y-auto md:overflow-hidden">
       {/* Top Toolbar: Mode Switch + Multi-Curve Overlay Toggles */}
-      <div className="lot-plate px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
-        <div className="inline-flex rounded-[4px] border border-[var(--border-hairline)] bg-[var(--surface-inset)] p-0.5">
+      <div className="lot-plate px-2.5 sm:px-3 py-2 flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2 text-xs shrink-0">
+        <div className="inline-flex self-start rounded-[4px] border border-[var(--border-hairline)] bg-[var(--surface-inset)] p-0.5">
           <button
             type="button"
             onClick={() => onToggleMode(false)}
@@ -235,7 +240,7 @@ export const LotPlotLab: React.FC<LotPlotLabProps> = ({
         </div>
 
         {/* Multi-curve comparison overlays */}
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-nowrap sm:flex-wrap overflow-x-auto no-scrollbar items-center gap-1.5">
           <span className="text-[11px] font-semibold text-[var(--text-muted)] me-1">
             {lang === 'ar' ? 'مقارنة:' : 'Compare:'}
           </span>
@@ -264,13 +269,14 @@ export const LotPlotLab: React.FC<LotPlotLabProps> = ({
       </div>
 
       {/* Massive Full-Viewport Composite SPE/IWCF Plot */}
-      <div className="flex-1 min-h-0 lot-plate p-2.5 flex flex-col gap-2 overflow-hidden">
-        <div className="flex-1 min-h-0 flex items-center justify-center rounded-[4px] border border-[var(--border-strong)] p-1.5 overflow-hidden" style={{ backgroundColor: colors.bg }}>
+      <div className="flex-1 min-h-[290px] sm:min-h-0 lot-plate p-2 sm:p-2.5 flex flex-col gap-2 overflow-hidden">
+        <div className="flex-1 min-h-[245px] sm:min-h-0 flex items-center justify-center rounded-[4px] border border-[var(--border-strong)] p-1 sm:p-1.5 overflow-hidden" style={{ backgroundColor: colors.bg }}>
           <svg
             viewBox={`0 0 ${W} ${H}`}
             className="h-full w-full max-w-full max-h-full select-none cursor-crosshair"
             style={{ direction: 'ltr' }}
             onMouseMove={handleMouseMove}
+            onPointerMove={(e) => handleMouseMove(e as unknown as React.MouseEvent<SVGSVGElement>)}
             onMouseLeave={() => setHoverPt(null)}
             onClick={handleSvgClick}
             role="img"
@@ -391,24 +397,24 @@ export const LotPlotLab: React.FC<LotPlotLabProps> = ({
         </div>
 
         {/* Live Hover / Cursor Tangent Readout Strip */}
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs shrink-0">
-          <div className="lot-inset px-2.5 py-1.5">
+        <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5 sm:gap-2 text-[11px] sm:text-xs shrink-0">
+          <div className="lot-inset px-2 sm:px-2.5 py-1 sm:py-1.5">
             <span className="text-[10px] text-[var(--text-muted)] block">P_surf</span>
-            <span className="lot-mono font-bold text-[var(--accent-signal)]">{Math.round(inspectPt.surfacePressure)} {u.pressure}</span>
+            <span className="lot-mono font-bold text-[var(--accent-signal)]">{Math.round(inspectPt.surfacePressure)} <span className="hidden sm:inline">{u.pressure}</span></span>
           </div>
-          <div className="lot-inset px-2.5 py-1.5">
-            <span className="text-[10px] text-[var(--text-muted)] block">BHP @ Shoe</span>
-            <span className="lot-mono font-bold text-[var(--accent-cobalt)]">{Math.round(inspectPt.bhpAtShoe)} {u.pressure}</span>
+          <div className="lot-inset px-2 sm:px-2.5 py-1 sm:py-1.5">
+            <span className="text-[10px] text-[var(--text-muted)] block">BHP</span>
+            <span className="lot-mono font-bold text-[var(--accent-cobalt)]">{Math.round(inspectPt.bhpAtShoe)} <span className="hidden sm:inline">{u.pressure}</span></span>
           </div>
-          <div className="lot-inset px-2.5 py-1.5">
+          <div className="lot-inset px-2 sm:px-2.5 py-1 sm:py-1.5">
             <span className="text-[10px] text-[var(--text-muted)] block">EMW</span>
-            <span className="lot-mono font-bold text-[var(--accent-safe)]">{inspectPt.emwAtShoe.toFixed(2)} {u.mudWeight}</span>
+            <span className="lot-mono font-bold text-[var(--accent-safe)]">{inspectPt.emwAtShoe.toFixed(2)} <span className="hidden sm:inline">{u.mudWeight}</span></span>
           </div>
-          <div className="lot-inset px-2.5 py-1.5">
+          <div className="lot-inset px-2.5 py-1.5 hidden sm:block">
             <span className="text-[10px] text-[var(--text-muted)] block">Vol Pumped</span>
             <span className="lot-mono font-bold">{inspectPt.volumePumped.toFixed(2)} {u.volume}</span>
           </div>
-          <div className="lot-inset px-2.5 py-1.5 col-span-2 sm:col-span-1">
+          <div className="lot-inset px-2.5 py-1.5 hidden sm:block">
             <span className="text-[10px] text-[var(--text-muted)] block">Linear Slope</span>
             <span className="lot-mono font-bold">{sim.linearSlope.toFixed(0)} {u.slope}</span>
           </div>
@@ -416,12 +422,12 @@ export const LotPlotLab: React.FC<LotPlotLabProps> = ({
       </div>
 
       {/* Bottom Dedicated Pen-Plotter OR Live Pump Control Bar */}
-      <div className="lot-plate px-3 py-2 shrink-0 flex flex-wrap items-center gap-2 text-xs">
+      <div className="lot-plate px-2.5 sm:px-3 py-2 shrink-0 flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs">
         {!liveMode ? (
           <>
-            <button type="button" onClick={onTogglePlay} className="lot-btn inline-flex items-center gap-1.5 rounded-[4px] bg-[var(--accent-teal)] px-3 py-1.5 font-semibold text-[var(--accent-teal-contrast)]">
+            <button type="button" onClick={onTogglePlay} className="lot-btn inline-flex items-center gap-1.5 rounded-[4px] bg-[var(--accent-teal)] px-2.5 sm:px-3 py-1.5 font-semibold text-[var(--accent-teal-contrast)]">
               {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-              <span>{isPlaying ? (lang === 'ar' ? 'إيقاف' : 'Pause') : (lang === 'ar' ? 'تشغيل الراسم' : 'Run Plotter')}</span>
+              <span className="hidden sm:inline">{isPlaying ? (lang === 'ar' ? 'إيقاف' : 'Pause') : (lang === 'ar' ? 'تشغيل الراسم' : 'Run Plotter')}</span>
             </button>
             <button type="button" onClick={onReset} className="lot-btn rounded-[4px] border border-[var(--border-hairline)] p-1.5 text-[var(--text-secondary)]">
               <RotateCcw className="h-3.5 w-3.5" />
@@ -434,9 +440,16 @@ export const LotPlotLab: React.FC<LotPlotLabProps> = ({
               value={current.tMin}
               onChange={(e) => onScrubTime(Number(e.target.value))}
               aria-label="Plot Pen Timeline"
-              className="telemetry-slider flex-1 min-w-[120px]"
+              className="telemetry-slider flex-1 min-w-[80px]"
             />
-            <div className="inline-flex rounded-[4px] border border-[var(--border-hairline)] bg-[var(--surface-inset)] p-0.5 text-[11px] font-mono-num">
+            <button
+              type="button"
+              onClick={cycleSpeed}
+              className="sm:hidden lot-btn rounded-[4px] border border-[var(--border-hairline)] bg-[var(--surface-inset)] px-2 py-1 text-[11px] font-mono-num font-semibold text-[var(--accent-teal)] shrink-0"
+            >
+              {speed}×
+            </button>
+            <div className="hidden sm:inline-flex rounded-[4px] border border-[var(--border-hairline)] bg-[var(--surface-inset)] p-0.5 text-[11px] font-mono-num">
               {[0.25, 0.5, 1, 2].map((sp) => (
                 <button
                   key={sp}
@@ -450,25 +463,25 @@ export const LotPlotLab: React.FC<LotPlotLabProps> = ({
             </div>
           </>
         ) : (
-          <div className="flex flex-wrap items-center gap-2 w-full">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2 w-full">
             <button
               type="button"
               onClick={onLiveBop}
-              className={`lot-btn rounded-[4px] border px-3 py-1.5 font-semibold ${liveBopClosed ? 'border-[var(--accent-safe)] bg-[var(--accent-safe)] text-white' : 'border-[var(--border-strong)] bg-[var(--surface-inset)]'}`}
+              className={`lot-btn min-h-[38px] rounded-[4px] border px-3 py-1.5 font-semibold ${liveBopClosed ? 'border-[var(--accent-safe)] bg-[var(--accent-safe)] text-white' : 'border-[var(--border-strong)] bg-[var(--surface-inset)]'}`}
             >
               {liveBopClosed ? (lang === 'ar' ? 'فتح BOP' : 'Open BOP') : (lang === 'ar' ? 'إغلاق BOP' : 'Close BOP')}
             </button>
             <button
               type="button"
               onClick={onLiveCement}
-              className={`lot-btn rounded-[4px] border px-3 py-1.5 font-semibold ${liveCementOpen ? 'border-[var(--accent-teal)] bg-[var(--accent-teal)] text-[var(--accent-teal-contrast)]' : 'border-[var(--border-strong)] bg-[var(--surface-inset)]'}`}
+              className={`lot-btn min-h-[38px] rounded-[4px] border px-3 py-1.5 font-semibold ${liveCementOpen ? 'border-[var(--accent-teal)] bg-[var(--accent-teal)] text-[var(--accent-teal-contrast)]' : 'border-[var(--border-strong)] bg-[var(--surface-inset)]'}`}
             >
               {liveCementOpen ? (lang === 'ar' ? 'إغلاق خط التسميت' : 'Close Cement') : (lang === 'ar' ? 'فتح خط التسميت' : 'Open Cement')}
             </button>
             <button
               type="button"
               onClick={onLivePump}
-              className={`lot-btn inline-flex items-center gap-1 rounded-[4px] px-4 py-1.5 font-semibold text-white ${livePumpRunning ? 'bg-[var(--accent-alarm)]' : 'bg-[var(--accent-teal)] text-[var(--accent-teal-contrast)]'}`}
+              className={`lot-btn min-h-[38px] inline-flex items-center justify-center gap-1 rounded-[4px] px-4 py-1.5 font-semibold text-white ${livePumpRunning ? 'bg-[var(--accent-alarm)]' : 'bg-[var(--accent-teal)] text-[var(--accent-teal-contrast)]'}`}
             >
               {livePumpRunning ? <Square className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
               <span>{livePumpRunning ? (lang === 'ar' ? 'أوقف المضخة' : 'STOP PUMP') : (lang === 'ar' ? 'بدء الضخ' : 'Start Pump')}</span>
@@ -476,16 +489,16 @@ export const LotPlotLab: React.FC<LotPlotLabProps> = ({
             <button
               type="button"
               onClick={onLiveBleed}
-              className={`lot-btn rounded-[4px] border px-3 py-1.5 font-semibold ${liveBleedOpen ? 'border-[var(--accent-caution)] bg-[var(--accent-caution)] text-white' : 'border-[var(--border-strong)] bg-[var(--surface-inset)]'}`}
+              className={`lot-btn min-h-[38px] rounded-[4px] border px-3 py-1.5 font-semibold ${liveBleedOpen ? 'border-[var(--accent-caution)] bg-[var(--accent-caution)] text-white' : 'border-[var(--border-strong)] bg-[var(--surface-inset)]'}`}
             >
               {liveBleedOpen ? (lang === 'ar' ? 'إغلاق التفريغ' : 'Close Bleed') : (lang === 'ar' ? 'فتح التفريغ' : 'Open Bleed')}
             </button>
-            <button type="button" onClick={onReset} className="lot-btn rounded-[4px] border border-[var(--border-hairline)] p-1.5 text-[var(--text-secondary)]">
+            <button type="button" onClick={onReset} className="lot-btn col-span-2 sm:col-span-1 justify-center inline-flex items-center gap-1 rounded-[4px] border border-[var(--border-hairline)] p-1.5 text-[var(--text-secondary)]">
               <RotateCcw className="h-3.5 w-3.5" />
             </button>
-            {liveWarning && <span className="text-[var(--accent-alarm)] font-semibold">{liveWarning}</span>}
+            {liveWarning && <span className="col-span-2 text-[var(--accent-alarm)] font-semibold">{liveWarning}</span>}
             {liveGrade && (
-              <span className={`font-semibold ${liveGrade.kind === 'optimal' ? 'text-[var(--accent-safe)]' : 'text-[var(--accent-caution)]'}`}>
+              <span className={`col-span-2 font-semibold ${liveGrade.kind === 'optimal' ? 'text-[var(--accent-safe)]' : 'text-[var(--accent-caution)]'}`}>
                 {liveGrade.text}
               </span>
             )}

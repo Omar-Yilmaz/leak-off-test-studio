@@ -9,6 +9,7 @@ import {
   ChevronRight,
   Eye,
   EyeOff,
+  Info,
   MapPin,
   Pause,
   Play,
@@ -227,6 +228,7 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
   const [cutawayOpen, setCutawayOpen] = useState(true);
   const [autoFollow, setAutoFollow] = useState(true);
   const [showPins, setShowPins] = useState(() => (typeof window !== 'undefined' ? window.innerWidth >= 768 : true));
+  const [mobileSpeechOpen, setMobileSpeechOpen] = useState(false);
   const [loadingCount, setLoadingCount] = useState(4);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -320,10 +322,24 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
     const sky = createSkyDome(initialDark);
     scene.add(sky.mesh);
 
+    const computeFov = (aspect: number) =>
+      aspect < 0.85 ? Math.min(60, Math.round(42 / Math.sqrt(Math.max(0.48, aspect)))) : 42;
+    const getPortraitView = (pid: CameraPresetId, aspect: number): { pos: [number, number, number]; target: [number, number, number] } => {
+      const base = CAMERA_PRESETS[pid];
+      if (aspect >= 0.85) return { pos: base.pos, target: base.target };
+      if (pid === 'koomey') return { pos: [4.18, 2.02, 3.35], target: [3.50, 1.42, 1.40] };
+      const mult = pid === 'overview' ? 0.92 : 1.15;
+      const t = new THREE.Vector3(...base.target);
+      const p = new THREE.Vector3(...base.pos).sub(t).multiplyScalar(mult).add(t);
+      return { pos: [p.x, p.y, p.z], target: base.target };
+    };
+
     const width = Math.max(300, container.clientWidth);
     const height = Math.max(300, container.clientHeight);
-    const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 160);
-    camera.position.set(...CAMERA_PRESETS.overview.pos);
+    const initAspect = width / height;
+    const initView = getPortraitView('overview', initAspect);
+    const camera = new THREE.PerspectiveCamera(computeFov(initAspect), initAspect, 0.1, 160);
+    camera.position.set(...initView.pos);
 
     const isMobile = window.innerWidth < 768;
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -345,21 +361,22 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
     controls.dampingFactor = 0.06;
     controls.minDistance = 1.6;
     controls.maxDistance = 36;
-    controls.target.set(...CAMERA_PRESETS.overview.target);
+    controls.target.set(...initView.target);
 
     const flyToPreset = (pid: CameraPresetId) => {
       const preset = CAMERA_PRESETS[pid];
       if (!preset) return;
+      const view = getPortraitView(pid, camera.aspect);
       const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
       gsap.killTweensOf(camera.position);
       gsap.killTweensOf(controls.target);
       if (reduced) {
-        camera.position.set(...preset.pos);
-        controls.target.set(...preset.target);
+        camera.position.set(...view.pos);
+        controls.target.set(...view.target);
         return;
       }
-      gsap.to(camera.position, { x: preset.pos[0], y: preset.pos[1], z: preset.pos[2], duration: 0.95, ease: 'power3.out' });
-      gsap.to(controls.target, { x: preset.target[0], y: preset.target[1], z: preset.target[2], duration: 0.95, ease: 'power3.out' });
+      gsap.to(camera.position, { x: view.pos[0], y: view.pos[1], z: view.pos[2], duration: 0.95, ease: 'power3.out' });
+      gsap.to(controls.target, { x: view.target[0], y: view.target[1], z: view.target[2], duration: 0.95, ease: 'power3.out' });
     };
 
     controls.addEventListener('start', () => {
@@ -851,6 +868,7 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
       const w = Math.max(260, container.clientWidth);
       const h = Math.max(260, container.clientHeight);
       camera.aspect = w / h;
+      camera.fov = computeFov(camera.aspect);
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
     });
@@ -1195,21 +1213,21 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
       </div>
 
       {/* Top-Start Floating Telemetry Strip */}
-      <div className="pointer-events-none absolute top-3 start-3 flex flex-wrap gap-1.5">
-        <div className="glass-hud rounded-[6px] px-3 py-1.5 flex items-center gap-3 text-[12px] font-mono-num">
+      <div className="pointer-events-none absolute top-2.5 sm:top-3 start-2 sm:start-3 flex flex-wrap gap-1.5">
+        <div className="glass-hud rounded-[6px] px-2 sm:px-3 py-1 sm:py-1.5 flex items-center gap-2 sm:gap-3 text-[11px] sm:text-[12px] font-mono-num">
           <div className="flex flex-col leading-none">
-            <span className="text-[10px] uppercase text-[var(--text-muted)] tracking-wider">SPP</span>
-            <span className="font-semibold text-[var(--accent-teal)]">{Math.round(current.surfacePressure)} <span className="text-[10px] font-normal text-[var(--text-muted)]">{u.pressure}</span></span>
+            <span className="text-[9px] sm:text-[10px] uppercase text-[var(--text-muted)] tracking-wider">SPP</span>
+            <span className="font-semibold text-[var(--accent-teal)]">{Math.round(current.surfacePressure)} <span className="text-[9px] sm:text-[10px] font-normal text-[var(--text-muted)]">{u.pressure}</span></span>
           </div>
-          <div className="h-5 w-px bg-[var(--border-hairline)]" />
-          <div className="flex flex-col leading-none">
+          <div className="hidden sm:block h-5 w-px bg-[var(--border-hairline)]" />
+          <div className="hidden sm:flex flex-col leading-none">
             <span className="text-[10px] uppercase text-[var(--text-muted)] tracking-wider">BHP</span>
             <span className="font-semibold text-[var(--text-primary)]">{Math.round(current.bhpAtShoe)}</span>
           </div>
-          <div className="h-5 w-px bg-[var(--border-hairline)]" />
+          <div className="h-4 sm:h-5 w-px bg-[var(--border-hairline)]" />
           <div className="flex flex-col leading-none">
-            <span className="text-[10px] uppercase text-[var(--text-muted)] tracking-wider">EMW</span>
-            <span className="font-semibold text-[var(--accent-safe)]">{current.emwAtShoe.toFixed(2)} <span className="text-[10px] font-normal text-[var(--text-muted)]">{u.mudWeight}</span></span>
+            <span className="text-[9px] sm:text-[10px] uppercase text-[var(--text-muted)] tracking-wider">EMW</span>
+            <span className="font-semibold text-[var(--accent-safe)]">{current.emwAtShoe.toFixed(2)} <span className="text-[9px] sm:text-[10px] font-normal text-[var(--text-muted)]">{u.mudWeight}</span></span>
           </div>
           <div className="hidden sm:flex items-center gap-3">
             <div className="h-5 w-px bg-[var(--border-hairline)]" />
@@ -1222,7 +1240,7 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
       </div>
 
       {/* Top-End Compact Single-Row Camera Presets & Auto-Cam Toggle */}
-      <div className="absolute top-3 end-3 flex flex-col items-end gap-1.5 max-w-[84vw]">
+      <div className="absolute top-2.5 sm:top-3 end-2 sm:end-3 flex flex-col items-end gap-1.5 max-w-[84vw]">
         <div className="glass-hud flex flex-nowrap gap-1 rounded-[6px] p-1 text-[11px]">
           <button
             type="button"
@@ -1253,7 +1271,7 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
           <button
             type="button"
             onClick={() => setShowPins((v) => !v)}
-            className={`inline-flex items-center gap-1 rounded-[4px] px-2 py-1 font-semibold transition-colors whitespace-nowrap ${
+            className={`hidden md:inline-flex items-center gap-1 rounded-[4px] px-2 py-1 font-semibold transition-colors whitespace-nowrap ${
               showPins ? 'bg-[var(--surface-inset)] text-[var(--accent-teal)] border border-[var(--accent-teal)]/50' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
@@ -1284,7 +1302,7 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
       </div>
 
       {/* Mobile Scrollable 1-Tap Camera Preset Chips */}
-      <div className="md:hidden absolute top-[58px] inset-x-2.5 flex flex-nowrap overflow-x-auto gap-1 glass-hud rounded-[6px] p-1 text-[10.5px]">
+      <div className="md:hidden absolute top-[46px] inset-x-2 flex flex-nowrap overflow-x-auto no-scrollbar gap-1 glass-hud rounded-[6px] p-1 text-[10.5px]">
         {(Object.keys(CAMERA_PRESETS) as CameraPresetId[]).map((pid) => (
           <button
             key={`m-${pid}`}
@@ -1315,32 +1333,44 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
                 {lang === 'ar' ? step.titleAr : step.titleEn}
               </span>
             </div>
+            <button
+              type="button"
+              onClick={() => setMobileSpeechOpen((v) => !v)}
+              aria-label="Toggle step explanation"
+              className={`sm:hidden rounded-[4px] border p-1 transition-colors shrink-0 ${
+                mobileSpeechOpen
+                  ? 'border-[var(--accent-teal)] bg-[var(--accent-teal-soft)] text-[var(--accent-teal)]'
+                  : 'border-[var(--border-hairline)] text-[var(--text-muted)]'
+              }`}
+            >
+              <Info className="h-3.5 w-3.5" />
+            </button>
             <span className="hidden sm:inline-flex items-center gap-1.5 rounded-[4px] border border-[var(--border-hairline)] bg-[var(--surface-inset)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
               <span className="h-2 w-2 rounded-full" style={{ backgroundColor: crew.helmetColor }} />
               {lang === 'ar' ? crew.nameAr : crew.nameEn}
             </span>
           </div>
 
-          <p className="text-[11px] sm:text-[12px] text-[var(--text-secondary)] leading-snug line-clamp-2 sm:line-clamp-3">
+          <p className={`${mobileSpeechOpen ? 'block' : 'hidden'} sm:block text-[11px] sm:text-[12px] text-[var(--text-secondary)] leading-snug line-clamp-3`}>
             «{lang === 'ar' ? step.speechAr : step.speechEn}»
           </p>
 
-          <div className="flex flex-wrap items-center gap-2 pt-0.5">
-            <button type="button" onClick={() => onJumpStep(stepIdx - 1)} disabled={stepIdx === 0} aria-label="Previous step" className="rounded-[4px] border border-[var(--border-hairline)] p-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-35">
+          <div className="flex flex-nowrap sm:flex-wrap items-center gap-1.5 sm:gap-2 pt-0.5">
+            <button type="button" onClick={() => onJumpStep(stepIdx - 1)} disabled={stepIdx === 0} aria-label="Previous step" className="rounded-[4px] border border-[var(--border-hairline)] p-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-35 shrink-0">
               {lang === 'ar' ? <ChevronRight className="h-3.5 w-3.5" /> : <ChevronLeft className="h-3.5 w-3.5" />}
             </button>
             <button
               type="button"
               onClick={onTogglePlay}
-              className="inline-flex items-center gap-1.5 rounded-[4px] bg-[var(--accent-teal)] px-3 py-1.5 text-[11px] font-semibold text-[var(--accent-teal-contrast)] transition-opacity hover:opacity-90"
+              className="inline-flex items-center gap-1.5 rounded-[4px] bg-[var(--accent-teal)] px-2.5 sm:px-3 py-1.5 text-[11px] font-semibold text-[var(--accent-teal-contrast)] transition-opacity hover:opacity-90 shrink-0"
             >
               {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-              <span>{isPlaying ? (lang === 'ar' ? 'إيقاف' : 'Pause') : (lang === 'ar' ? 'تشغيل' : 'Play')}</span>
+              <span className="hidden sm:inline">{isPlaying ? (lang === 'ar' ? 'إيقاف' : 'Pause') : (lang === 'ar' ? 'تشغيل' : 'Play')}</span>
             </button>
-            <button type="button" onClick={() => onJumpStep(stepIdx + 1)} disabled={stepIdx === 7} aria-label="Next step" className="rounded-[4px] border border-[var(--border-hairline)] p-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-35">
+            <button type="button" onClick={() => onJumpStep(stepIdx + 1)} disabled={stepIdx === 7} aria-label="Next step" className="rounded-[4px] border border-[var(--border-hairline)] p-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-35 shrink-0">
               {lang === 'ar' ? <ChevronLeft className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
             </button>
-            <button type="button" onClick={onReset} aria-label="Reset" className="rounded-[4px] border border-[var(--border-hairline)] p-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
+            <button type="button" onClick={onReset} aria-label="Reset" className="rounded-[4px] border border-[var(--border-hairline)] p-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] shrink-0">
               <RotateCcw className="h-3.5 w-3.5" />
             </button>
 
@@ -1352,10 +1382,21 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
               value={current.tMin}
               onChange={(e) => onScrubTime(Number(e.target.value))}
               aria-label="3D Timeline"
-              className="telemetry-slider flex-1 min-w-[100px]"
+              className="telemetry-slider flex-1 min-w-[70px]"
             />
 
-            <div className="inline-flex rounded-[4px] border border-[var(--border-hairline)] bg-[var(--surface-inset)] p-0.5 text-[11px] font-mono-num">
+            <button
+              type="button"
+              onClick={() => {
+                const steps = [0.25, 0.5, 1, 2];
+                onChangeSpeed(steps[(steps.indexOf(speed) + 1) % steps.length]);
+              }}
+              className="sm:hidden rounded-[4px] border border-[var(--border-hairline)] bg-[var(--surface-inset)] px-2 py-1 text-[11px] font-mono-num font-semibold text-[var(--accent-teal)] shrink-0"
+            >
+              {speed}×
+            </button>
+
+            <div className="hidden sm:inline-flex rounded-[4px] border border-[var(--border-hairline)] bg-[var(--surface-inset)] p-0.5 text-[11px] font-mono-num">
               {[0.25, 0.5, 1, 2].map((sp) => (
                 <button
                   key={sp}

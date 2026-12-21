@@ -381,7 +381,7 @@ export default function App() {
           <button
             type="button"
             onClick={() => window.print()}
-            className="lot-btn h-8 inline-flex items-center gap-1.5 rounded-[5px] border border-[var(--border-hairline)] bg-[var(--surface-inset)] px-2.5 font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            className="lot-btn h-8 hidden sm:inline-flex items-center gap-1.5 rounded-[5px] border border-[var(--border-hairline)] bg-[var(--surface-inset)] px-2.5 font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
           >
             <Printer className="h-3.5 w-3.5" />
             <span className="hidden md:inline">{t.printReport}</span>
@@ -491,7 +491,7 @@ export default function App() {
       {/* Unobstructed Full-Viewport Active Lab */}
       <main className="print:hidden flex-1 min-h-0 relative pb-16 md:pb-0">
         {workspace === 'stage3d' && (
-          <div className="h-[calc(100vh-116px)] md:h-full w-full">
+          <div className="h-[calc(100dvh-110px)] md:h-full w-full">
             <Lot3DStage
               sim={sim}
               current={cur3d}
@@ -527,7 +527,7 @@ export default function App() {
         )}
 
         {workspace === 'lab2d' && (
-          <div className="h-[calc(100vh-116px)] md:h-full w-full">
+          <div className="h-[calc(100dvh-110px)] md:h-full w-full">
             <Suspense
               fallback={
                 <div className="flex h-full items-center justify-center text-xs font-semibold text-[var(--text-muted)]">
@@ -564,7 +564,7 @@ export default function App() {
         )}
 
         {workspace === 'plot' && (
-          <div className="h-[calc(100vh-116px)] md:h-full w-full">
+          <div className="h-[calc(100dvh-110px)] md:h-full w-full">
             <Suspense
               fallback={
                 <div className="flex h-full items-center justify-center text-xs font-semibold text-[var(--text-muted)]">

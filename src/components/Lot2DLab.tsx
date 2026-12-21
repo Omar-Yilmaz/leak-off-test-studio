@@ -120,14 +120,14 @@ export const Lot2DLab: React.FC<Lot2DLabProps> = ({
   return (
     <div className="relative h-full w-full flex flex-col overflow-hidden" style={{ backgroundColor: skyBot }}>
       {/* Floating Zoom Zone Controls */}
-      <div className="absolute top-3 start-3 end-3 z-10 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-        <div className="pointer-events-auto inline-flex flex-wrap gap-1 rounded-[4px] border border-[var(--border-hairline)] bg-[var(--surface-plate)]/92 backdrop-blur-md p-1 shadow-sm text-[11px]">
+      <div className="absolute top-2 sm:top-3 start-2 sm:start-3 end-2 sm:end-3 z-10 flex flex-nowrap sm:flex-wrap items-center justify-between gap-2 pointer-events-none">
+        <div className="pointer-events-auto flex flex-nowrap sm:flex-wrap overflow-x-auto no-scrollbar max-w-full gap-1 rounded-[4px] border border-[var(--border-hairline)] bg-[var(--surface-plate)]/92 backdrop-blur-md p-1 shadow-sm text-[11px]">
           {(Object.keys(ZOOM_VIEWBOX) as ZoomZone[]).map((z) => (
             <button
               key={z}
               type="button"
               onClick={() => setZone(z)}
-              className={`lot-btn inline-flex items-center gap-1 rounded-[3px] px-2.5 py-1 font-semibold ${
+              className={`lot-btn inline-flex items-center gap-1 rounded-[3px] px-2.5 py-1 font-semibold whitespace-nowrap shrink-0 ${
                 zone === z ? 'bg-[var(--accent-cobalt)] text-white' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
@@ -137,7 +137,7 @@ export const Lot2DLab: React.FC<Lot2DLabProps> = ({
           ))}
         </div>
 
-        <div className="pointer-events-auto rounded-[4px] border border-[var(--border-hairline)] bg-[var(--surface-plate)]/92 backdrop-blur-md px-3 py-1.5 shadow-sm lot-mono text-[11px] flex items-center gap-3">
+        <div className="hidden sm:flex pointer-events-auto rounded-[4px] border border-[var(--border-hairline)] bg-[var(--surface-plate)]/92 backdrop-blur-md px-3 py-1.5 shadow-sm lot-mono text-[11px] items-center gap-3">
           <span><b className="text-[var(--accent-signal)]">{Math.round(current.surfacePressure)}</b> {u.pressure}</span>
           <span><b className="text-[var(--accent-cobalt)]">{Math.round(current.bhpAtShoe)}</b> BHP</span>
           <span><b className="text-[var(--accent-safe)]">{current.emwAtShoe.toFixed(2)}</b> {u.mudWeight}</span>
@@ -145,11 +145,11 @@ export const Lot2DLab: React.FC<Lot2DLabProps> = ({
       </div>
 
       {/* Main Full-Bleed Animated SVG Mechanical Cutaway */}
-      <div className="flex-1 min-h-0 flex items-center justify-center overflow-hidden p-2 pt-14 pb-28">
+      <div className={`flex-1 min-h-0 flex items-center ${zone === 'full' ? 'justify-start sm:justify-center overflow-x-auto no-scrollbar touch-pan-x' : 'justify-center overflow-hidden'} p-2 pt-12 pb-24 sm:pt-14 sm:pb-28`}>
         <svg
           ref={svgRef}
           viewBox="0 0 1200 680"
-          className="h-full w-full max-w-full max-h-full select-none"
+          className={`${zone === 'full' ? 'min-w-[600px] sm:min-w-0' : ''} h-full w-full max-h-full select-none`}
           style={{ direction: 'ltr' }}
           role="img"
           aria-label="Full-screen 2D Leak-Off Test mechanical cutaway lab"
@@ -442,7 +442,7 @@ export const Lot2DLab: React.FC<Lot2DLabProps> = ({
       </div>
 
       {/* Dedicated Bottom Playback & Slow-Mo Dock */}
-      <div className="absolute inset-x-3 bottom-3 z-10 max-w-[860px] mx-auto glass-hud rounded-[8px] px-3.5 py-2.5 flex flex-col gap-1.5">
+      <div className="absolute inset-x-2.5 sm:inset-x-3 bottom-2 sm:bottom-3 z-10 max-w-[860px] mx-auto glass-hud rounded-[8px] px-2.5 py-2 sm:px-3.5 sm:py-2.5 flex flex-col gap-1.5">
         <div className="flex items-center justify-between gap-2 text-xs">
           <div className="flex items-center gap-2 min-w-0">
             <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: crew.helmetColor }} />
@@ -455,18 +455,18 @@ export const Lot2DLab: React.FC<Lot2DLabProps> = ({
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={() => onJumpStep(stepIdx - 1)} disabled={stepIdx === 0} className="lot-btn rounded-[4px] border border-[var(--border-hairline)] p-1.5 disabled:opacity-35">
+        <div className="flex flex-nowrap sm:flex-wrap items-center gap-1.5 sm:gap-2">
+          <button type="button" onClick={() => onJumpStep(stepIdx - 1)} disabled={stepIdx === 0} className="lot-btn rounded-[4px] border border-[var(--border-hairline)] p-1.5 disabled:opacity-35 shrink-0">
             {lang === 'ar' ? <ChevronRight className="h-3.5 w-3.5" /> : <ChevronLeft className="h-3.5 w-3.5" />}
           </button>
-          <button type="button" onClick={onTogglePlay} className="lot-btn inline-flex items-center gap-1.5 rounded-[4px] bg-[var(--accent-teal)] px-3 py-1.5 text-[11px] font-semibold text-[var(--accent-teal-contrast)]">
+          <button type="button" onClick={onTogglePlay} className="lot-btn inline-flex items-center gap-1.5 rounded-[4px] bg-[var(--accent-teal)] px-2.5 sm:px-3 py-1.5 text-[11px] font-semibold text-[var(--accent-teal-contrast)] shrink-0">
             {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-            <span>{isPlaying ? (lang === 'ar' ? 'إيقاف' : 'Pause') : (lang === 'ar' ? 'تشغيل' : 'Play')}</span>
+            <span className="hidden sm:inline">{isPlaying ? (lang === 'ar' ? 'إيقاف' : 'Pause') : (lang === 'ar' ? 'تشغيل' : 'Play')}</span>
           </button>
-          <button type="button" onClick={() => onJumpStep(stepIdx + 1)} disabled={stepIdx === 7} className="lot-btn rounded-[4px] border border-[var(--border-hairline)] p-1.5 disabled:opacity-35">
+          <button type="button" onClick={() => onJumpStep(stepIdx + 1)} disabled={stepIdx === 7} className="lot-btn rounded-[4px] border border-[var(--border-hairline)] p-1.5 disabled:opacity-35 shrink-0">
             {lang === 'ar' ? <ChevronLeft className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
           </button>
-          <button type="button" onClick={onReset} className="lot-btn rounded-[4px] border border-[var(--border-hairline)] p-1.5 text-[var(--text-secondary)]">
+          <button type="button" onClick={onReset} className="lot-btn rounded-[4px] border border-[var(--border-hairline)] p-1.5 text-[var(--text-secondary)] shrink-0">
             <RotateCcw className="h-3.5 w-3.5" />
           </button>
           <input
@@ -477,9 +477,19 @@ export const Lot2DLab: React.FC<Lot2DLabProps> = ({
             value={current.tMin}
             onChange={(e) => onScrubTime(Number(e.target.value))}
             aria-label="2D Timeline"
-            className="telemetry-slider flex-1 min-w-[100px]"
+            className="telemetry-slider flex-1 min-w-[70px]"
           />
-          <div className="inline-flex rounded-[4px] border border-[var(--border-hairline)] bg-[var(--surface-inset)] p-0.5 text-[11px] font-mono-num">
+          <button
+            type="button"
+            onClick={() => {
+              const steps = [0.25, 0.5, 1, 2];
+              onChangeSpeed(steps[(steps.indexOf(speed) + 1) % steps.length]);
+            }}
+            className="sm:hidden lot-btn rounded-[4px] border border-[var(--border-hairline)] bg-[var(--surface-inset)] px-2 py-1 text-[11px] font-mono-num font-semibold text-[var(--accent-teal)] shrink-0"
+          >
+            {speed}×
+          </button>
+          <div className="hidden sm:inline-flex rounded-[4px] border border-[var(--border-hairline)] bg-[var(--surface-inset)] p-0.5 text-[11px] font-mono-num">
             {[0.25, 0.5, 1, 2].map((sp) => (
               <button
                 key={sp}

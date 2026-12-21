@@ -55,3 +55,8 @@
 - **Mobile 3D UX:** Added scrollable 1-tap camera preset chips below mobile telemetry bar, compact 2-line mobile cinema deck, and anti-overlap rule hiding the crew action bubble when pins are toggled ON on narrow phones (`< 640px`).
 - **Dark Native Android Theme:** Styled status bar, navigation bar, and splash background to Warm Obsidian (`#111315`) with Petrol Teal (`#0D7377` / `#14B8A6`) accents.
 - **Public Distribution:** Added bilingual `README.md` with Cloudflare + APK links and automated GitHub Releases APK publishing (`LOT-Studio-Android.apk`).
+
+## v5.2 — Dedicated Mobile Clarity Polish (`360–430px`) (2026-12-22)
+- **Dynamic Portrait 3D Framing:** Added aspect-aware FOV + `1.22×` portrait pullback + dedicated clear `koomey` mobile angle (`[2.10, 1.62, 3.85]`) so neither the derrick nor the dual Koomey joysticks are ever cropped or blocked on phones.
+- **Decluttered Single-Row Mobile Controls:** Compacted header (hiding desktop `A4 Print` on `< sm`), slim `SPP | EMW` telemetry, hidden `Pins` button on `< md`, `.no-scrollbar` camera chips, collapsible step-speech `Info` toggle, and single-tap speed cycler (`0.25×..2×`) across 3D, 2D, and Plot labs.
+- **2D & Plot Mobile Ergonomics:** `100dvh` lab containers, touch-panable `600px` full 2D schematic, touch-pointer plot crosshair (`onPointerMove`), `min-h-[245px]` chart height, and `2×2` thumb-sized Live Pump valve buttons.
