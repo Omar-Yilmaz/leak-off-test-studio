@@ -329,14 +329,22 @@ def build_api_flange(name, outer_r, bore_r, thick, bolt_count, mat_flange, mat_b
     return grp
 
 
-def build_handwheel(name, wheel_r, mat_wheel, mat_stem, location=(0, 0, 0), rotation=(0, 0, 0), parent=None):
-    grp = make_empty(name, location, rotation, parent)
-    pts = [(math.cos(2 * math.pi * i / 20) * wheel_r, math.sin(2 * math.pi * i / 20) * wheel_r, 0.0) for i in range(20)]
-    build_tube(f"{name}_Rim", pts, 0.024, mat_wheel, 10, parent=grp, closed=True)
-    for k in range(6):
-        a = 2 * math.pi * k / 6
-        build_tube(f"{name}_Spoke_{k}", [(0, 0, 0), (math.cos(a) * wheel_r, math.sin(a) * wheel_r, 0)], 0.016, mat_wheel, 8, parent=grp)
-    build_cylinder(f"{name}_Hub", 0.048, 0.048, 0.075, 14, mat_stem, (0, 0, 0), parent=grp)
+def build_handwheel(name, wheel_r, mat_wheel, mat_stem, location=(0, 0, 0), rotation=(0, 0, 0), parent=None, vertical_front=False):
+    grp = make_empty(name, location, (0, 0, 0) if vertical_front else rotation, parent)
+    if vertical_front:
+        pts = [(math.cos(2 * math.pi * i / 20) * wheel_r, 0.0, math.sin(2 * math.pi * i / 20) * wheel_r) for i in range(20)]
+        build_tube(f"{name}_Rim", pts, 0.024, mat_wheel, 10, parent=grp, closed=True)
+        for k in range(6):
+            a = 2 * math.pi * k / 6
+            build_tube(f"{name}_Spoke_{k}", [(0, 0, 0), (math.cos(a) * wheel_r, 0.0, math.sin(a) * wheel_r)], 0.016, mat_wheel, 8, parent=grp)
+        build_cylinder(f"{name}_Hub", 0.048, 0.048, 0.075, 14, mat_stem, (0, 0, 0), (math.pi * 0.5, 0, 0), parent=grp)
+    else:
+        pts = [(math.cos(2 * math.pi * i / 20) * wheel_r, math.sin(2 * math.pi * i / 20) * wheel_r, 0.0) for i in range(20)]
+        build_tube(f"{name}_Rim", pts, 0.024, mat_wheel, 10, parent=grp, closed=True)
+        for k in range(6):
+            a = 2 * math.pi * k / 6
+            build_tube(f"{name}_Spoke_{k}", [(0, 0, 0), (math.cos(a) * wheel_r, math.sin(a) * wheel_r, 0)], 0.016, mat_wheel, 8, parent=grp)
+        build_cylinder(f"{name}_Hub", 0.048, 0.048, 0.075, 14, mat_stem, (0, 0, 0), parent=grp)
     return grp
 
 
@@ -576,10 +584,24 @@ def build_wellhead_bop():
         ry = ly_b + (ly_t - ly_b) * f
         build_tube(f"LadderRung_{k}", [(rx - 0.20, ry, rz), (rx + 0.20, ry, rz)], 0.014, mat_rail, 6, parent=root)
 
-    # Subtle Overhead Rig Floodlight Housings (low non-glare emission)
-    for fi, (fx, fy) in enumerate(((-1.28, 1.28), (1.28, 1.28))):
-        build_box(f"RigFloodHousing_{fi}", 0.40, 0.20, 0.22, mat_dark_steel, (fx, fy, 6.85), (math.radians(38), 0, math.radians(-45 if fx > 0 else 45)), parent=root, bevel_w=0.015)
-        build_box(f"RigFloodLamp_{fi}", 0.32, 0.04, 0.15, mat_lamp, (fx, fy - 0.09, 6.80), (math.radians(38), 0, math.radians(-45 if fx > 0 else 45)), parent=root, bevel_w=0.005)
+    # Explosion-Proof Derrick Floodlights on Bolted Leg-Clamp Cantilever Brackets (z=6.30 mid-bay, ZERO tube intersection!)
+    flood_z = 6.30
+    flood_frac = (flood_z - 0.04) / (mast_h - 0.04)
+    leg_r = mast_bot + (mast_top - mast_bot) * flood_frac  # ~1.351 m
+    for fi, sx in enumerate((-1.0, 1.0)):
+        lx, ly = sx * leg_r, leg_r
+        # Bolted steel clamp collar around rear derrick leg
+        build_cylinder(f"RigFloodClamp_{fi}", 0.118, 0.118, 0.14, 14, mat_dark_steel, (lx, ly, flood_z), parent=root)
+        # Inward steel cantilever arm projecting 0.31 m cleanly inside the mast bay (clear of leg & outer X-braces)
+        hx, hy = sx * (leg_r - 0.22), leg_r - 0.22
+        build_tube(f"RigFloodArm_{fi}", [(lx, ly, flood_z), (hx, hy, flood_z)], 0.026, mat_dark_steel, 8, parent=root)
+        # Parented floodlight housing aimed inward & downward toward wellhead/rig floor
+        yaw = math.radians(-45 if sx > 0 else 45)
+        fgrp = make_empty(f"RigFloodUnit_{fi}", (hx, hy, flood_z - 0.06), (math.radians(34), 0, yaw), parent=root)
+        build_box(f"RigFloodYoke_{fi}", 0.30, 0.08, 0.035, mat_dark_steel, (0, 0.09, 0.05), parent=fgrp, bevel_w=0.005)
+        build_box(f"RigFloodHousing_{fi}", 0.36, 0.16, 0.20, mat_dark_steel, (0, 0, 0), parent=fgrp, bevel_w=0.015)
+        build_box(f"RigFloodLamp_{fi}", 0.30, 0.025, 0.14, mat_lamp, (0, -0.076, 0), parent=fgrp, bevel_w=0.004)
+        build_box(f"RigFloodVisor_{fi}", 0.36, 0.10, 0.016, mat_dark_steel, (0, -0.10, 0.095), parent=fgrp, bevel_w=0.004)
 
     # Detailed Top Drive, Traveling Block w/ Sheaves, Swivel & Bail Links
     td_grp = make_empty("TopDriveAssembly", (0, 0, 5.45), parent=root)
@@ -618,13 +640,13 @@ def build_wellhead_bop():
     build_tube("CementInletPipe", [(-1.62, -1.45, 0.62), (-1.62, -1.45, 1.02), (-1.62, -0.55, 1.02), (-1.62, -0.55, 0.54), (-0.46, 0.0, 0.54)], 0.064, mat_pipe_teal, 12, parent=root)
     build_box("CementValveBody", 0.26, 0.26, 0.30, mat_dark_steel, (-1.62, -1.45, 1.02), parent=root, bevel_w=0.02)
     build_cylinder("CementValveStem", 0.026, 0.026, 0.20, 10, mat_chrome, (-1.62, -1.60, 1.02), (math.pi * 0.5, 0, 0), parent=root, bevel_w=0.0)
-    build_handwheel("ValveWheel_CementLine", 0.21, mat_wheel_red, mat_chrome, (-1.62, -1.70, 1.02), (math.pi * 0.5, 0, 0), parent=root)
+    build_handwheel("ValveWheel_CementLine", 0.21, mat_wheel_red, mat_chrome, (-1.62, -1.70, 1.02), parent=root, vertical_front=True)
     # Choke Bleed Valve (RIGHT wheel at x=-0.98, y=-1.68, z=1.02 facing straight toward Roughneck!)
     build_tube("ChokeLinePipe", [(-0.98, -1.45, 0.62), (-0.98, -1.45, 1.02), (-0.98, -0.45, 1.02), (-0.46, -0.20, 0.54), (0.46, 0.0, 0.54)], 0.062, mat_pipe_teal, 12, parent=root)
     build_tube("BleedVentRiser", [(-0.74, -1.45, 0.62), (-0.74, -1.45, 1.38)], 0.048, mat_galv, 10, parent=root)
     build_box("ChokeValveBody", 0.26, 0.26, 0.30, mat_dark_steel, (-0.98, -1.45, 1.02), parent=root, bevel_w=0.02)
     build_cylinder("ChokeValveStem", 0.026, 0.026, 0.20, 10, mat_chrome, (-0.98, -1.60, 1.02), (math.pi * 0.5, 0, 0), parent=root, bevel_w=0.0)
-    build_handwheel("ValveWheel_ChokeBleed", 0.21, mat_rail, mat_chrome, (-0.98, -1.70, 1.02), (math.pi * 0.5, 0, 0), parent=root)
+    build_handwheel("ValveWheel_ChokeBleed", 0.21, mat_rail, mat_chrome, (-0.98, -1.70, 1.02), parent=root, vertical_front=True)
     # Clean Vertical Standpipe Riser connected to Rotary Kelly Hose
     build_tube("StandpipeRigLine", [(1.16, -0.55, 0.54), (1.16, -0.55, 2.55)], 0.072, mat_galv, 12, parent=root)
     build_tube("StandpipeFeed", [(0.46, 0.0, 0.54), (1.16, -0.55, 0.54)], 0.064, mat_galv, 10, parent=root)
@@ -639,9 +661,10 @@ def build_wellhead_bop():
     # Realistic pilot-light LEDs positioned cleanly BELOW "OPEN" / "CLOSE" text (z=1.48 vs text z=1.60!)
     build_sphere("KoomeyLed_Open", 0.024, 12, mat_green_led, (-0.23, -0.304, 1.48), parent=koomey)
     build_sphere("KoomeyLed_Closed", 0.024, 12, mat_red_led, (0.23, -0.304, 1.48), parent=koomey)
-    lever_piv = make_empty("KoomeyLever_Annular", (-0.22, -0.308, 1.28), parent=koomey)
-    build_cylinder("KoomeyLeverShaft", 0.016, 0.016, 0.24, 10, mat_chrome, (0, -0.05, 0.10), (math.radians(-30), 0, 0), parent=lever_piv, bevel_w=0.0)
-    build_sphere("KoomeyLeverKnob", 0.036, 12, mat_yellow, (0, -0.11, 0.20), parent=lever_piv)
+    build_cylinder("KoomeyLeverBoot", 0.044, 0.032, 0.055, 16, mat_dark_steel, (-0.22, -0.296, 1.30), (math.pi * 0.5, 0, 0), parent=koomey)
+    lever_piv = make_empty("KoomeyLever_Annular", (-0.22, -0.305, 1.30), parent=koomey)
+    build_cylinder("KoomeyLeverShaft", 0.014, 0.014, 0.18, 12, mat_chrome, (0, -0.09, 0), (math.pi * 0.5, 0, 0), parent=lever_piv, bevel_w=0.0)
+    build_sphere("KoomeyLeverKnob", 0.034, 14, mat_yellow, (0, -0.18, 0), parent=lever_piv)
 
     # 8 Red Precharged Accumulator Bottles (2 rows of 4) + Brass Header Manifold
     for row_i, by in enumerate((0.28, 0.52)):
@@ -726,9 +749,10 @@ def build_cement_unit():
     build_box("ConsoleBox", 0.78, 0.34, 0.36, mat_console_face, (0, -0.02, 1.06), parent=cc, bevel_w=0.02)
     build_box("ConsoleTrim", 0.82, 0.06, 0.40, mat_skid, (0, -0.17, 1.06), parent=cc, bevel_w=0.01)
     # Animated Pump Throttle Lever (gripped by Cementer!)
-    throt_piv = make_empty("CementThrottleLever", (0.0, -0.20, 1.06), parent=cc)
-    build_cylinder("CementThrottleShaft", 0.016, 0.016, 0.26, 10, mat_chrome, (0, -0.06, 0.12), (math.radians(-26), 0, 0), parent=throt_piv, bevel_w=0.0)
-    build_sphere("CementThrottleKnob", 0.040, 12, mat_iron, (0, -0.12, 0.24), parent=throt_piv)
+    build_cylinder("CementThrottleBoot", 0.044, 0.032, 0.055, 16, mat_skid, (0.0, -0.195, 1.06), (math.pi * 0.5, 0, 0), parent=cc)
+    throt_piv = make_empty("CementThrottleLever", (0.0, -0.205, 1.06), parent=cc)
+    build_cylinder("CementThrottleShaft", 0.014, 0.014, 0.18, 12, mat_chrome, (0, -0.09, 0), (math.pi * 0.5, 0, 0), parent=throt_piv, bevel_w=0.0)
+    build_sphere("CementThrottleKnob", 0.036, 14, mat_iron, (0, -0.18, 0), parent=throt_piv)
     # E-Stop Mushroom Button + Green Run Status Light
     build_cylinder("CementEStop", 0.042, 0.042, 0.055, 14, mat_iron, (0.24, -0.21, 1.12), (math.pi * 0.5, 0, 0), parent=cc)
     build_sphere("CementRunLed", 0.026, 12, mat_run_led, (-0.24, -0.21, 1.12), parent=cc)

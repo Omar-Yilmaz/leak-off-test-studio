@@ -25,3 +25,12 @@
 - **End-to-End Connected Fig. 1502 Treating Iron:** Rerouted discharge line from Cement Unit right-front brass hammer union (`-2.54, 0.62, 0.53`) straight into the Manifold Rack brass inlet union (`-1.98, 0.62, 1.45`), with mud flow beads tracing the exact physical path.
 - **Seamless Elbows & Full-Body Living Crew Animation:** Added overlapping lofted sleeves + `ElbowCap` bridge spheres (zero pinched doll joints), articulated `Head` + `LeftFore`/`RightFore` pivots, breathing idle motion, Roughneck stepping between Cement & Bleed valves cranking with both hands, Cementer gripping throttle lever, Driller reaching straight onto yellow Koomey lever, Company Man holding clipboard & signaling STOP PUMP.
 - **Auto-Director Camera (`تتبع تلقائي` / `Auto-Cam`):** Enabled by default on Play (`تشغيل`); automatically zooms smoothly to each active event zone (`shoe` → `manifold` → `koomey` → `cement_unit` → `shoe` → `bop` → `manifold`) and yields immediately when the user orbits manually.
+
+## v4.2.2 — Mechanical Pivots, Flow Rings, Cantilever Floodlights & Workspace Relocation (2026-12-21)
+- **Relocated to `D:\Workspace\Coding\leak-off-test-studio`:** Moved full Git repo off `C:\...\scratch\` and updated `D:\Workspace\INDEX.md`.
+- **In-Plane Front Valve Handwheels:** Added `vertical_front=True` to `build_handwheel()` so both `ValveWheel_CementLine` & `ValveWheel_ChokeBleed` bake in `X-Z` with `rotation=(0,0,0)` and spin strictly flat around their chrome stems.
+- **Bolted Socket Joysticks & Hand Clearance:** Rebuilt `KoomeyLever_Annular` and `CementThrottleLever` with dark-steel boot collars, straight chrome shafts starting at `(0,0,0)`, ball knobs fused at exact tip, and backed-off crew standoffs (`>= 0.73 m` from faceplates) so hands grip knobs without clipping cabinets.
+- **Coaxial Pipe-Hugging Flow Rings:** Replaced bloated floating spheres with `TorusGeometry` pulse rings aligned via `lookAt` along exact pump & choke/vent pipe polylines.
+- **Bolted Cantilever Derrick Floodlights:** Replaced intersecting mast lamps with mid-bay (`z=6.30 m`) steel leg clamp collars, inward cantilever arms, yokes, visors, and recessed lenses clear of all legs, girts, and X-braces.
+- **Unclipped Camera Preset Bar:** Widened desktop preset container (`max-w-[84vw]`, `text-[10.5px]`) so `"طاقم العمل"` stays completely visible at `1440×900`.
+- **Lessons Logged:** Recorded 3 permanent engineering & QA rules in `C:\Users\User\.gemini\EVOLUTION_LOG.md`.

@@ -77,9 +77,9 @@ const PHASE_AUTO_PRESET: Record<string, CameraPresetId> = {
 // Note: Blender -Y exports to Three.js +Z, so rotY=PI faces -Z (into equipment).
 // In Blender, RightArm (+X) maps to WEST/LEFT when facing North (rotY=PI).
 const CREW_STATIONS: Record<string, { role: CrewRole; pos: [number, number, number]; rotY: number }> = {
-  Crew_Driller: { role: 'DRILLER', pos: [3.50, 0, 2.12], rotY: Math.PI - 0.314 },
-  Crew_Roughneck: { role: 'ROUGHNECK', pos: [-1.30, 0, 2.24], rotY: Math.PI },
-  Crew_Cementer: { role: 'CEMENTER', pos: [-3.37, 0, 1.73], rotY: Math.PI + 0.251 },
+  Crew_Driller: { role: 'DRILLER', pos: [3.24, 0, 2.36], rotY: Math.PI - 0.314 },
+  Crew_Roughneck: { role: 'ROUGHNECK', pos: [-1.30, 0, 2.29], rotY: Math.PI },
+  Crew_Cementer: { role: 'CEMENTER', pos: [-3.35, 0, 1.81], rotY: Math.PI + 0.251 },
   Crew_CompanyMan: { role: 'COMPANY_MAN', pos: [1.35, 0, 2.68], rotY: -Math.PI * 0.80 },
 };
 
@@ -527,13 +527,55 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
     hoseMesh.castShadow = true;
     scene.add(hoseMesh);
 
-    const particleCount = 24;
-    const particleGeo = new THREE.SphereGeometry(0.075, 10, 10);
+    const particleCount = 18;
+    const particleGeo = new THREE.TorusGeometry(0.076, 0.011, 8, 20);
     const particleMat = new THREE.MeshBasicMaterial({ color: '#14b8a6' });
     const particleInst = new THREE.InstancedMesh(particleGeo, particleMat, particleCount);
     particleInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     scene.add(particleInst);
     const dummy = new THREE.Object3D();
+
+    const makePolylineSampler = (pts: THREE.Vector3[]) => {
+      const cum: number[] = [0];
+      let total = 0;
+      for (let i = 1; i < pts.length; i++) {
+        total += pts[i].distanceTo(pts[i - 1]);
+        cum.push(total);
+      }
+      const safeTotal = Math.max(1e-5, total);
+      return (u: number, outPos: THREE.Vector3, outNext: THREE.Vector3) => {
+        const d = THREE.MathUtils.clamp(u, 0, 1) * safeTotal;
+        let idx = 0;
+        while (idx < cum.length - 2 && cum[idx + 1] < d) idx++;
+        const segLen = Math.max(1e-5, cum[idx + 1] - cum[idx]);
+        const t = THREE.MathUtils.clamp((d - cum[idx]) / segLen, 0, 1);
+        outPos.lerpVectors(pts[idx], pts[idx + 1], t);
+        outNext.copy(outPos).addScaledVector(
+          pts[idx + 1].clone().sub(pts[idx]).normalize(),
+          0.1
+        );
+      };
+    };
+
+    const samplePumpPipe = makePolylineSampler([
+      ...hoseCurve.getPoints(10),
+      new THREE.Vector3(-1.62, 0.62, 1.45),
+      new THREE.Vector3(-1.62, 1.02, 1.45),
+      new THREE.Vector3(-1.62, 1.02, 0.55),
+      new THREE.Vector3(-1.62, 0.54, 0.55),
+      new THREE.Vector3(-0.46, 0.54, 0.0),
+      new THREE.Vector3(0.0, 0.54, 0.0),
+      new THREE.Vector3(0.0, -4.20, 0.0),
+    ]);
+    const sampleBleedPipe = makePolylineSampler([
+      new THREE.Vector3(0.46, 0.54, 0.0),
+      new THREE.Vector3(-0.46, 0.54, 0.20),
+      new THREE.Vector3(-0.98, 1.02, 0.45),
+      new THREE.Vector3(-0.98, 1.02, 1.45),
+      new THREE.Vector3(-0.98, 0.62, 1.45),
+      new THREE.Vector3(-0.74, 0.62, 1.45),
+      new THREE.Vector3(-0.74, 1.38, 1.45),
+    ]);
 
     const refs: {
       bopCutaways: THREE.Object3D[];
@@ -808,6 +850,7 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
     let lastTs = performance.now();
     const projVec = new THREE.Vector3();
     const tmpPos = new THREE.Vector3();
+    const tmpNext = new THREE.Vector3();
     let rafId = 0;
 
     const animate = (now: number) => {
@@ -828,7 +871,7 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
         refs.annularPacker.scale.z += (targetXZ - refs.annularPacker.scale.z) * 0.1;
       }
       if (refs.koomeyLever) {
-        const targetRot = cur.bopClosed ? 0.55 : -0.45;
+        const targetRot = cur.bopClosed ? 0.35 : -0.35;
         refs.koomeyLever.rotation.x += (targetRot - refs.koomeyLever.rotation.x) * 0.12;
       }
       if (refs.koomeyLedOpen) {
@@ -840,7 +883,7 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
 
       // Cement Operator Console Throttle Lever + Run LED synced with pumpRunning!
       if (refs.cementThrottle) {
-        const tRot = cur.pumpRunning ? 0.55 : -0.35;
+        const tRot = cur.pumpRunning ? -0.35 : 0.30;
         refs.cementThrottle.rotation.x += (tRot - refs.cementThrottle.rotation.x) * 0.12;
       }
       if (refs.cementRunLed) {
@@ -900,28 +943,20 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
         fw.scale.set(Math.max(0.01, fracScale), 1, 1);
       });
 
-      // Instanced mud flow beads moving along CONNECTED treating iron -> manifold -> down drillpipe!
+      // Instanced flow pulse rings coaxially hugging the real pipe centerlines!
       const showFlow = cur.pumpRunning || cur.bleedValveOpen;
       particleInst.visible = showFlow;
       if (showFlow) {
         particleMat.color.set(
           cur.bleedValveOpen ? '#10b981' : cur.surfacePressure > s.maxSurfacePressure * 0.7 ? '#f59e0b' : '#14b8a6'
         );
+        const sampler = cur.pumpRunning ? samplePumpPipe : sampleBleedPipe;
         for (let i = 0; i < particleCount; i++) {
-          const u = (animTime * 0.55 + i / particleCount) % 1;
-          if (cur.pumpRunning) {
-            if (u < 0.32) hoseCurve.getPoint(u / 0.32, tmpPos);
-            else if (u < 0.48) {
-              const f = (u - 0.32) / 0.16;
-              tmpPos.set(-1.98 + f * 1.98, 0.62 - f * 0.08, 1.45 - f * 1.45);
-            } else {
-              tmpPos.set(0, 0.54 - ((u - 0.48) / 0.52) * 4.8, 0);
-            }
-          } else {
-            tmpPos.set(-0.98 * u, 0.54 + u * 0.48, 1.45 * u);
-          }
+          const u = (animTime * 0.42 + i / particleCount) % 1;
+          sampler(u, tmpPos, tmpNext);
           dummy.position.copy(tmpPos);
-          dummy.scale.setScalar(0.85 + 0.25 * Math.sin(animTime * 6 + i));
+          dummy.lookAt(tmpNext);
+          dummy.scale.setScalar(tmpPos.y < 0.45 ? 0.65 : 1.0);
           dummy.updateMatrix();
           particleInst.setMatrixAt(i, dummy.matrix);
         }
@@ -942,19 +977,18 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
       // 1. Driller — RightArm (local +X, WEST side facing Koomey) physically grips yellow KoomeyLever!
       const driller = refs.crew['Crew_Driller'];
       if (driller) {
-        const pull = cur.bopClosed ? 1 : 0;
         const acting = cur.phaseId === '04_CLOSE_BOP' || cur.bopClosed;
         const breath = Math.sin(animTime * 1.9);
-        if (driller.torso) driller.torso.rotation.x = acting ? 0.10 + breath * 0.015 : breath * 0.02;
+        if (driller.torso) driller.torso.rotation.x = acting ? 0.05 + breath * 0.012 : breath * 0.02;
         if (driller.head) {
           driller.head.rotation.y = acting ? 0.18 + Math.sin(animTime * 1.3) * 0.06 : Math.sin(animTime * 0.8) * 0.18;
         }
         if (driller.rightArm) {
-          const tgt = acting ? -1.78 + pull * 0.22 : -0.42 + breath * 0.04;
+          const tgt = acting ? -1.35 + (cur.bopClosed ? 0.06 : -0.06) : -0.32 + breath * 0.04;
           driller.rightArm.rotation.x += (tgt - driller.rightArm.rotation.x) * 0.14;
         }
         if (driller.rightFore) {
-          const tgtF = acting ? -0.18 + pull * 0.10 : -0.22;
+          const tgtF = acting ? -0.30 : -0.22;
           driller.rightFore.rotation.x += (tgtF - driller.rightFore.rotation.x) * 0.14;
         }
         if (driller.leftArm) driller.leftArm.rotation.x = -0.14 + breath * 0.03;
@@ -965,17 +999,17 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
       if (cementer) {
         const pumping = cur.pumpRunning;
         const breath = Math.sin(animTime * 2.1 + 1.1);
-        if (cementer.torso) cementer.torso.rotation.x = pumping ? 0.10 + breath * 0.015 : breath * 0.02;
+        if (cementer.torso) cementer.torso.rotation.x = pumping ? 0.06 + breath * 0.012 : breath * 0.02;
         if (cementer.head) {
           // Turn head slightly left toward the PSI pressure gauge while pumping!
           cementer.head.rotation.y = pumping ? -0.32 + Math.sin(animTime * 1.6) * 0.08 : Math.sin(animTime * 0.9) * 0.15;
         }
         if (cementer.rightArm) {
-          const tgt = pumping ? -1.18 + Math.sin(animTime * 3.2) * 0.04 : -0.45 + breath * 0.04;
+          const tgt = pumping ? -1.16 + Math.sin(animTime * 2.8) * 0.025 : -0.42 + breath * 0.04;
           cementer.rightArm.rotation.x += (tgt - cementer.rightArm.rotation.x) * 0.12;
         }
         if (cementer.rightFore) {
-          const tgtF = pumping ? -0.58 : -0.28;
+          const tgtF = pumping ? -0.32 : -0.24;
           cementer.rightFore.rotation.x += (tgtF - cementer.rightFore.rotation.x) * 0.12;
         }
         if (cementer.leftArm) cementer.leftArm.rotation.x = -0.18 + breath * 0.03;
@@ -993,14 +1027,14 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
         roughneck.root.position.x += (tgtX - roughneck.root.position.x) * 0.06;
         const turning = cur.phaseId === '03_LINE_UP' || cur.phaseId === '08_BLEED_OFF_OPEN' || cur.bleedValveOpen;
         const breath = Math.sin(animTime * 2.0 + 2.2);
-        if (roughneck.torso) roughneck.torso.rotation.x = turning ? 0.14 + breath * 0.02 : breath * 0.02;
+        if (roughneck.torso) roughneck.torso.rotation.x = turning ? 0.12 + breath * 0.015 : breath * 0.02;
         if (roughneck.head) roughneck.head.rotation.x = turning ? 0.18 : 0;
         if (roughneck.leftArm && roughneck.rightArm) {
           if (turning) {
-            roughneck.leftArm.rotation.x = -1.12 + Math.sin(animTime * 5.2) * 0.16;
-            roughneck.rightArm.rotation.x = -1.12 - Math.sin(animTime * 5.2) * 0.16;
-            if (roughneck.leftFore) roughneck.leftFore.rotation.x = -0.35 + Math.cos(animTime * 5.2) * 0.12;
-            if (roughneck.rightFore) roughneck.rightFore.rotation.x = -0.35 - Math.cos(animTime * 5.2) * 0.12;
+            roughneck.leftArm.rotation.x = -1.06 + Math.sin(animTime * 4.8) * 0.14;
+            roughneck.rightArm.rotation.x = -1.06 - Math.sin(animTime * 4.8) * 0.14;
+            if (roughneck.leftFore) roughneck.leftFore.rotation.x = -0.32 + Math.cos(animTime * 4.8) * 0.10;
+            if (roughneck.rightFore) roughneck.rightFore.rotation.x = -0.32 - Math.cos(animTime * 4.8) * 0.10;
           } else {
             roughneck.leftArm.rotation.x = -0.22 + breath * 0.04;
             roughneck.rightArm.rotation.x = -0.22 - breath * 0.04;
@@ -1162,7 +1196,7 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
       </div>
 
       {/* Top-End Compact Single-Row Camera Presets & Auto-Cam Toggle */}
-      <div className="absolute top-3 end-3 flex flex-col items-end gap-1.5 max-w-[70vw]">
+      <div className="absolute top-3 end-3 flex flex-col items-end gap-1.5 max-w-[84vw]">
         <div className="glass-hud flex flex-nowrap gap-1 rounded-[6px] p-1 text-[11px]">
           <button
             type="button"
@@ -1202,7 +1236,7 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
           </button>
         </div>
 
-        <div className="hidden md:flex flex-nowrap overflow-x-auto max-w-[68vw] gap-0.5 glass-hud rounded-[6px] p-1 text-[11px]">
+        <div className="hidden md:flex flex-nowrap overflow-x-auto max-w-[82vw] gap-0.5 glass-hud rounded-[6px] p-1 text-[10.5px]">
           {(Object.keys(CAMERA_PRESETS) as CameraPresetId[]).map((pid) => (
             <button
               key={pid}
