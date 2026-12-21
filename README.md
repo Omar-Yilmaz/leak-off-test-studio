@@ -8,7 +8,7 @@
 
 | المنصة | الرابط |
 |---|---|
-| **نسخة الويب + PWA أوفلاين (Cloudflare)** | https://leak-off-test-studio.kingomar7753.workers.dev |
+| **نسخة الويب + PWA أوفلاين (Cloudflare)** | https://leak-off-test-studio.pages.dev |
 | **تحميل تطبيق الأندرويد مباشرة (`APK`)** | https://github.com/Omar-Yilmaz/leak-off-test-studio/releases/latest/download/LOT-Studio-Android.apk |
 | **صفحة الإصدارات (Releases)** | https://github.com/Omar-Yilmaz/leak-off-test-studio/releases/latest |
 
@@ -23,7 +23,7 @@
 4. يعمل التطبيق بوضع شاشة كاملة داكن مع دعم تسريع الرسوميات ثلاثية الأبعاد (`hardwareAccelerated`).
 
 ### آيفون وأندرويد (تطبيق ويب أوفلاين PWA)
-1. افتح رابط الموقع: https://leak-off-test-studio.kingomar7753.workers.dev
+1. افتح رابط الموقع: https://leak-off-test-studio.pages.dev
 2. من قائمة المتصفح اختر **إضافة إلى الشاشة الرئيسية / Add to Home Screen** (أو **Install App**).
 3. تُحفظ نماذج الـ 3D المضغوطة (`Draco`) والواجهة للعمل بدون إنترنت.
 
