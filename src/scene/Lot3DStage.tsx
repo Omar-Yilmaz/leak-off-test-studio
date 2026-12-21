@@ -1094,15 +1094,19 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
 
       const bEl = activeBubbleRef.current;
       if (bEl && activeRig) {
-        projVec.set(activeRig.root.position.x, 2.15, activeRig.root.position.z).project(camera);
-        const vis = projVec.z >= -1 && projVec.z <= 1;
-        const bx = (projVec.x * 0.5 + 0.5) * cw;
-        const by = (-projVec.y * 0.5 + 0.5) * ch;
-        if (!vis || bx < 75 || bx > cw - 75 || by < 92 || by > ch - 145) {
+        if (pinsOn && cw < 640) {
           bEl.style.display = 'none';
         } else {
-          bEl.style.display = 'inline-flex';
-          bEl.style.transform = `translate(${bx.toFixed(1)}px, ${by.toFixed(1)}px) translate(-50%, -100%)`;
+          projVec.set(activeRig.root.position.x, 2.15, activeRig.root.position.z).project(camera);
+          const vis = projVec.z >= -1 && projVec.z <= 1;
+          const bx = (projVec.x * 0.5 + 0.5) * cw;
+          const by = (-projVec.y * 0.5 + 0.5) * ch;
+          if (!vis || bx < 75 || bx > cw - 75 || by < 104 || by > ch - 145) {
+            bEl.style.display = 'none';
+          } else {
+            bEl.style.display = 'inline-flex';
+            bEl.style.transform = `translate(${bx.toFixed(1)}px, ${by.toFixed(1)}px) translate(-50%, -100%)`;
+          }
         }
       }
 
@@ -1279,9 +1283,30 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
         </div>
       </div>
 
+      {/* Mobile Scrollable 1-Tap Camera Preset Chips */}
+      <div className="md:hidden absolute top-[58px] inset-x-2.5 flex flex-nowrap overflow-x-auto gap-1 glass-hud rounded-[6px] p-1 text-[10.5px]">
+        {(Object.keys(CAMERA_PRESETS) as CameraPresetId[]).map((pid) => (
+          <button
+            key={`m-${pid}`}
+            type="button"
+            onClick={() => {
+              setAutoFollow(false);
+              onSelectPreset(pid);
+            }}
+            className={`rounded-[4px] px-2 py-1 font-medium whitespace-nowrap shrink-0 transition-colors ${
+              activePreset === pid
+                ? 'bg-[var(--accent-teal-soft)] text-[var(--accent-teal)] border border-[var(--accent-teal)]/40'
+                : 'text-[var(--text-secondary)]'
+            }`}
+          >
+            {lang === 'ar' ? CAMERA_PRESETS[pid].labelAr : CAMERA_PRESETS[pid].labelEn}
+          </button>
+        ))}
+      </div>
+
       {/* Floating Bottom Cinema Transport Deck */}
-      <div className="absolute inset-x-3 bottom-3 max-w-[860px] mx-auto">
-        <div className="glass-hud rounded-[8px] px-3.5 py-2.5 flex flex-col gap-1.5">
+      <div className="absolute inset-x-2.5 sm:inset-x-3 bottom-2 sm:bottom-3 max-w-[860px] mx-auto">
+        <div className="glass-hud rounded-[8px] px-2.5 py-2 sm:px-3.5 sm:py-2.5 flex flex-col gap-1.5">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="flex items-center gap-2 min-w-0">
               <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: statusColor }} />
@@ -1296,7 +1321,7 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
             </span>
           </div>
 
-          <p className="text-[12px] text-[var(--text-secondary)] leading-snug line-clamp-3">
+          <p className="text-[11px] sm:text-[12px] text-[var(--text-secondary)] leading-snug line-clamp-2 sm:line-clamp-3">
             «{lang === 'ar' ? step.speechAr : step.speechEn}»
           </p>
 

@@ -1,10 +1,13 @@
-name: Build Android APK
+name: Build & Release Android APK
 
 on:
   workflow_dispatch:
   push:
     branches:
       - master
+
+permissions:
+  contents: write
 
 jobs:
   android-apk:
@@ -41,11 +44,26 @@ jobs:
           ./gradlew assembleDebug --no-daemon
 
       - name: Rename APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk leak-off-test-studio.apk
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk LOT-Studio-Android.apk
 
-      - name: Upload APK artifact
+      - name: Upload workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: leak-off-test-studio-apk
-          path: leak-off-test-studio.apk
+          name: LOT-Studio-Android-apk
+          path: LOT-Studio-Android.apk
           retention-days: 30
+
+      - name: Publish public GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v5.1.0"
+          NOTES="تطبيق **استوديو اختبار التسرب (LOT Studio)** للأندرويد — نسخة عامة جاهزة للتنزيل المباشر.\n\n- **نسخة الويب + PWA أوفلاين:** https://leak-off-test-studio.kingomar7753.workers.dev\n- **طريقة التثبيت:** نزّل ملف \`LOT-Studio-Android.apk\` واضغط عليه للتثبيت.\n- يشمل مسرح 3D مضغوط بـ Draco (\`-62%\`) مع أزرار كاميرا سريعة للموبايل ومقطع 2D ومنحنى ضخ حيّ واختبار وتقرير A4."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" LOT-Studio-Android.apk --clobber
+          else
+            gh release create "$TAG" LOT-Studio-Android.apk \
+              --title "LOT Studio v5.1 — Android APK" \
+              --notes "$(printf '%b' "$NOTES")" \
+              --latest
+          fi

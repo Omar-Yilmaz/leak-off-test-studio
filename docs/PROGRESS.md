@@ -50,3 +50,8 @@
 - **Offline-First 3D PWA (`vite-plugin-pwa`):** `registerType: 'prompt'` with update toast, persistent storage request, `CacheFirst` + `rangeRequests` runtime cache for `.glb` binaries (excluded from precache), custom Petrol Teal / Obsidian app icons (`180/192/512/maskable` + SVG favicon).
 - **Cloudflare Ready:** Added `wrangler.jsonc`, `public/_headers` (immutable 1-yr caching for `/assets/*`, `/models/*`, `/draco/*`; no-cache for `index.html`/`sw.js`), and `npm run deploy:cf`. **DEPLOYED LIVE:** `https://leak-off-test-studio.kingomar7753.workers.dev` (Version `d5e91ec7-4599-49fb-9b53-f91bc269e80a`).
 - **Capacitor Android APK Ready:** Added `capacitor.config.ts`, generated `android/` native project (`io.kirkuk.lotstudio`, `hardwareAccelerated="true"`, custom launcher icons synced), and `.github/workflows/build-apk.yml` CI workflow to build downloadable `leak-off-test-studio.apk`.
+
+## v5.1 — Mobile APK Polish, Dark Native Chrome & Public GitHub Release (2026-12-22)
+- **Mobile 3D UX:** Added scrollable 1-tap camera preset chips below mobile telemetry bar, compact 2-line mobile cinema deck, and anti-overlap rule hiding the crew action bubble when pins are toggled ON on narrow phones (`< 640px`).
+- **Dark Native Android Theme:** Styled status bar, navigation bar, and splash background to Warm Obsidian (`#111315`) with Petrol Teal (`#0D7377` / `#14B8A6`) accents.
+- **Public Distribution:** Added bilingual `README.md` with Cloudflare + APK links and automated GitHub Releases APK publishing (`LOT-Studio-Android.apk`).
