@@ -258,39 +258,61 @@ export function createKoomeyFaceplateTexture(): THREE.CanvasTexture {
   ctx.strokeRect(14, 14, 484, 356);
 
   ctx.fillStyle = '#0d7377';
-  ctx.fillRect(22, 22, 468, 52);
+  ctx.fillRect(20, 20, 472, 42);
   ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 23px sans-serif';
+  ctx.font = 'bold 21px sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('BOP CONTROL — KOOMEY 3000 PSI', 256, 48);
+  ctx.fillText('BOP CONTROL — KOOMEY 3000 PSI', 256, 41);
 
-  ctx.font = 'bold 22px monospace';
+  // Station titles cleanly at the top of each column (ZERO overlap with LEDs or levers!)
+  ctx.font = 'bold 19px sans-serif';
+  ctx.fillStyle = '#f1f0f3';
+  ctx.fillText('ANNULAR BOP', 131, 84);
+  ctx.fillText('PIPE RAMS', 381, 84);
+
+  // Pilot status labels directly above recessed LED bezels
+  ctx.font = 'bold 15px monospace';
   ctx.fillStyle = '#10b981';
-  ctx.fillText('OPEN', 132, 102);
+  ctx.fillText('OPEN', 131, 112);
   ctx.fillStyle = '#ef4444';
-  ctx.fillText('CLOSE', 380, 102);
+  ctx.fillText('CLOSE', 381, 112);
 
+  // Center column divider
   ctx.strokeStyle = 'rgba(255,255,255,0.20)';
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(256, 86);
-  ctx.lineTo(256, 350);
+  ctx.moveTo(256, 72);
+  ctx.lineTo(256, 328);
   ctx.stroke();
 
-  // Pilot light recessed bezel ring marks (matching physical LEDs at z=1.48)
-  ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+  // Pilot light recessed bezel rings matching physical LEDs at z=1.52 (py=144)
+  ctx.strokeStyle = 'rgba(255,255,255,0.28)';
   ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.arc(125, 168, 19, 0, Math.PI * 2); ctx.stroke();
-  ctx.beginPath(); ctx.arc(387, 168, 19, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(131, 144, 17, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(381, 144, 17, 0, Math.PI * 2); ctx.stroke();
 
-  ctx.font = 'bold 20px sans-serif';
-  ctx.fillStyle = '#f1f0f3';
-  ctx.fillText('ANNULAR BOP', 132, 290);
-  ctx.fillText('PIPE RAMS', 380, 290);
-  ctx.font = '15px monospace';
+  // Dedicated selector gate slots centered at py=252 matching dual boots at z=1.34
+  for (const cx of [131, 381]) {
+    ctx.fillStyle = '#07090b';
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(cx - 11, 210, 22, 84, 10);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.font = 'bold 13px monospace';
+    ctx.fillStyle = '#10b981';
+    ctx.fillText('OPEN', cx, 194);
+    ctx.fillStyle = '#ef4444';
+    ctx.fillText('CLOSE', cx, 310);
+  }
+
+  // Bottom regulator/accumulator pressure readout bar
+  ctx.font = '14px monospace';
   ctx.fillStyle = '#14b8a6';
-  ctx.fillText('REG: 1500 PSI  •  ACC: 3000 PSI', 256, 342);
+  ctx.fillText('REG: 1500 PSI  •  ACC: 3000 PSI', 256, 352);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;

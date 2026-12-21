@@ -582,6 +582,7 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
       shoeCutaway: THREE.Object3D | null;
       annularPacker: THREE.Object3D | null;
       koomeyLever: THREE.Object3D | null;
+      koomeyRamLever: THREE.Object3D | null;
       koomeyLedOpen: THREE.Mesh | null;
       koomeyLedClosed: THREE.Mesh | null;
       cementThrottle: THREE.Object3D | null;
@@ -601,6 +602,7 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
       shoeCutaway: null,
       annularPacker: null,
       koomeyLever: null,
+      koomeyRamLever: null,
       koomeyLedOpen: null,
       koomeyLedClosed: null,
       cementThrottle: null,
@@ -708,6 +710,7 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
           if (obj.name === 'BOPFrontCutaway' || obj.name === 'RamFrontCutaway') refs.bopCutaways.push(obj);
           if (obj.name === 'AnnularPacker') refs.annularPacker = obj;
           if (obj.name === 'KoomeyLever_Annular') refs.koomeyLever = obj;
+          if (obj.name === 'KoomeyLever_PipeRams') refs.koomeyRamLever = obj;
           if (obj.name === 'KoomeyLed_Open' && (obj as THREE.Mesh).isMesh) refs.koomeyLedOpen = obj as THREE.Mesh;
           if (obj.name === 'KoomeyLed_Closed' && (obj as THREE.Mesh).isMesh) refs.koomeyLedClosed = obj as THREE.Mesh;
           if (obj.name === 'ValveWheel_ChokeBleed') refs.valveBleed = obj;
@@ -874,6 +877,9 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
         const targetRot = cur.bopClosed ? 0.35 : -0.35;
         refs.koomeyLever.rotation.x += (targetRot - refs.koomeyLever.rotation.x) * 0.12;
       }
+      if (refs.koomeyRamLever) {
+        refs.koomeyRamLever.rotation.x += (-0.35 - refs.koomeyRamLever.rotation.x) * 0.12;
+      }
       if (refs.koomeyLedOpen) {
         (refs.koomeyLedOpen.material as THREE.MeshStandardMaterial).emissiveIntensity = cur.bopClosed ? 0.1 : 1.8;
       }
@@ -984,11 +990,11 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
           driller.head.rotation.y = acting ? 0.18 + Math.sin(animTime * 1.3) * 0.06 : Math.sin(animTime * 0.8) * 0.18;
         }
         if (driller.rightArm) {
-          const tgt = acting ? -1.35 + (cur.bopClosed ? 0.06 : -0.06) : -0.32 + breath * 0.04;
+          const tgt = acting ? -1.46 + (cur.bopClosed ? 0.06 : -0.06) : -0.32 + breath * 0.04;
           driller.rightArm.rotation.x += (tgt - driller.rightArm.rotation.x) * 0.14;
         }
         if (driller.rightFore) {
-          const tgtF = acting ? -0.30 : -0.22;
+          const tgtF = acting ? -0.26 : -0.22;
           driller.rightFore.rotation.x += (tgtF - driller.rightFore.rotation.x) * 0.14;
         }
         if (driller.leftArm) driller.leftArm.rotation.x = -0.14 + breath * 0.03;

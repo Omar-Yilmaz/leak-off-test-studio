@@ -34,3 +34,7 @@
 - **Bolted Cantilever Derrick Floodlights:** Replaced intersecting mast lamps with mid-bay (`z=6.30 m`) steel leg clamp collars, inward cantilever arms, yokes, visors, and recessed lenses clear of all legs, girts, and X-braces.
 - **Unclipped Camera Preset Bar:** Widened desktop preset container (`max-w-[84vw]`, `text-[10.5px]`) so `"طاقم العمل"` stays completely visible at `1440×900`.
 - **Lessons Logged:** Recorded 3 permanent engineering & QA rules in `C:\Users\User\.gemini\EVOLUTION_LOG.md`.
+
+## v4.2.3 — Dual Koomey Joysticks & Zero-Overlap Faceplate (2026-12-21)
+- **Symmetric Dual Selector Levers:** Added `KoomeyLever_PipeRams` (red ball knob, held UP at `OPEN`) beside `KoomeyLever_Annular` (yellow ball knob, pulled DOWN to `CLOSE`), both rigidly mounted in dark-steel boot collars at `z = 1.34 m`.
+- **Zero-Overlap Faceplate Layout:** Rebuilt `createKoomeyFaceplateTexture()` with top-aligned `"ANNULAR BOP"` / `"PIPE RAMS"` titles (`y = 84`), bezel-matched LEDs (`y = 144`, `z = 1.52`), dedicated recessed gate slots (`y = 210..294`, `OPEN` above / `CLOSE` below), and unobstructed bottom `REG/ACC` bar. Verified live on `http://127.0.0.1:5178/` (`0` console errors, Driller hand aligned on yellow knob).
