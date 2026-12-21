@@ -1,0 +1,262 @@
+@import "tailwindcss";
+@import "katex/dist/katex.min.css";
+
+@layer base {
+  :root,
+  html[data-theme="light"] {
+    --surface-canvas: #f5f3ee;
+    --surface-plate: #ffffff;
+    --surface-inset: #faf8f4;
+    --surface-shell: #0f2438;
+    --surface-shell-hover: #193754;
+    --shell-text: #f8fafc;
+    --shell-muted: rgba(248, 250, 252, 0.72);
+    --shell-border: rgba(248, 250, 252, 0.18);
+    --shell-control-bg: rgba(255, 255, 255, 0.10);
+
+    --border-hairline: #ddd8ce;
+    --border-strong: #beb7a8;
+    --text-primary: #14181f;
+    --text-secondary: #4a525e;
+    --text-muted: #646c78;
+
+    --accent-signal: #d64218;
+    --accent-signal-soft: rgba(214, 66, 24, 0.10);
+    --accent-cobalt: #125ea8;
+    --accent-cobalt-soft: rgba(18, 94, 168, 0.10);
+    --accent-safe: #0f7a4d;
+    --accent-safe-soft: rgba(15, 122, 77, 0.10);
+    --accent-caution: #b4690e;
+    --accent-caution-soft: rgba(180, 105, 14, 0.12);
+
+    --grid-tint: rgba(20, 24, 31, 0.032);
+    --scrollbar-track: #f5f3ee;
+    --scrollbar-thumb: #c9c3b6;
+    --plot-bg: #ffffff;
+    --plot-grid: #e3dfd6;
+    --plot-axis: #14181f;
+    --plot-text: #4a525e;
+    --stage-bg: #ece9e1;
+  }
+
+  html[data-theme="dark"] {
+    --surface-canvas: #0b0f17;
+    --surface-plate: #121824;
+    --surface-inset: #0e141e;
+    --surface-shell: #080c13;
+    --surface-shell-hover: #172030;
+    --shell-text: #f1f5f9;
+    --shell-muted: rgba(226, 232, 240, 0.68);
+    --shell-border: rgba(226, 232, 240, 0.14);
+    --shell-control-bg: rgba(255, 255, 255, 0.07);
+
+    --border-hairline: rgba(226, 232, 240, 0.11);
+    --border-strong: rgba(226, 232, 240, 0.22);
+    --text-primary: #f1f5f9;
+    --text-secondary: #b6c2d2;
+    --text-muted: #8796ab;
+
+    --accent-signal: #f97316;
+    --accent-signal-soft: rgba(249, 115, 22, 0.16);
+    --accent-cobalt: #38bdf8;
+    --accent-cobalt-soft: rgba(56, 189, 248, 0.14);
+    --accent-safe: #34d399;
+    --accent-safe-soft: rgba(52, 211, 153, 0.14);
+    --accent-caution: #fbbf24;
+    --accent-caution-soft: rgba(251, 191, 36, 0.15);
+
+    --grid-tint: rgba(148, 163, 184, 0.04);
+    --scrollbar-track: #0b0f17;
+    --scrollbar-thumb: rgba(148, 163, 184, 0.25);
+    --plot-bg: #0e141e;
+    --plot-grid: rgba(148, 163, 184, 0.14);
+    --plot-axis: #cbd5e1;
+    --plot-text: #94a3b8;
+    --stage-bg: #111826;
+  }
+
+  :root {
+    --radius-plate: 4px;
+    --font-ar-body: "IBM Plex Sans Arabic", "Cairo", system-ui, sans-serif;
+    --font-ar-display: "Cairo", "IBM Plex Sans Arabic", system-ui, sans-serif;
+    --font-en-body: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+    --font-en-display: "Space Grotesk", "IBM Plex Sans", system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  }
+
+  html,
+  body {
+    background-color: var(--surface-canvas);
+    background-image:
+      linear-gradient(to right, var(--grid-tint) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid-tint) 1px, transparent 1px);
+    background-size: 32px 32px;
+    color: var(--text-primary);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+    caret-color: var(--accent-signal);
+    transition: background-color 180ms ease-out, color 180ms ease-out;
+  }
+
+  html[dir="rtl"] body {
+    font-family: var(--font-ar-body);
+    line-height: 1.72;
+    letter-spacing: 0;
+  }
+
+  html[dir="rtl"] h1,
+  html[dir="rtl"] h2,
+  html[dir="rtl"] h3 {
+    font-family: var(--font-ar-display);
+    letter-spacing: 0;
+    text-wrap: balance;
+  }
+
+  html[dir="ltr"] body {
+    font-family: var(--font-en-body);
+    line-height: 1.55;
+  }
+
+  html[dir="ltr"] h1,
+  html[dir="ltr"] h2,
+  html[dir="ltr"] h3 {
+    font-family: var(--font-en-display);
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  ::selection {
+    background-color: var(--accent-signal-soft);
+    color: var(--text-primary);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent-signal);
+    outline-offset: 2px;
+  }
+}
+
+.lot-plate {
+  background-color: var(--surface-plate);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-plate);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+
+.lot-inset {
+  background-color: var(--surface-inset);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-plate);
+}
+
+.lot-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.lot-btn {
+  transition:
+    background-color 140ms ease-out,
+    border-color 140ms ease-out,
+    color 140ms ease-out,
+    transform 110ms ease-out;
+}
+.lot-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--scrollbar-track);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: 2px;
+}
+
+.katex {
+  color: var(--text-primary);
+  font-size: 1.04em;
+}
+.katex-display {
+  margin: 0.5rem 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.35rem 0;
+  direction: ltr;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@keyframes lotDashFlow {
+  from {
+    stroke-dashoffset: 36;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes lotBeaconPulse {
+  0%,
+  100% {
+    opacity: 0.92;
+  }
+  50% {
+    opacity: 0.32;
+  }
+}
+
+.lot-flow-fwd {
+  animation: lotDashFlow 0.85s linear infinite;
+}
+
+.lot-pulse-slow {
+  animation: lotBeaconPulse 1.8s ease-in-out infinite;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    background-image: none !important;
+    color: #000000 !important;
+    width: 100% !important;
+  }
+
+  .print-report-sheet svg {
+    max-width: none !important;
+    width: 100% !important;
+    height: auto !important;
+  }
+
+  .print-grid-major {
+    stroke-width: 0.3mm !important;
+  }
+
+  .print-grid-minor {
+    stroke-width: 0.15mm !important;
+  }
+
+  .print-curve {
+    stroke-width: 0.5mm !important;
+  }
+}
