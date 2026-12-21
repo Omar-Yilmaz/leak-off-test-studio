@@ -420,64 +420,68 @@ def build_wellhead_bop():
     mat_chrome = make_mat("HardChrome", (0.90, 0.92, 0.95), metallic=1.0, roughness=0.08)
     mat_teal = make_mat("KoomeyPetrolTeal", (0.05, 0.29, 0.31), metallic=0.0, roughness=0.34, coat=0.35)
     mat_face = make_mat("KoomeyFaceMat", (0.94, 0.94, 0.92), metallic=0.0, roughness=0.35)
-    mat_green_led = make_mat("LedGreen", (0.08, 0.85, 0.46), metallic=0.0, roughness=0.2, emission=(0.08, 0.90, 0.46, 3.2))
-    mat_red_led = make_mat("LedRed", (0.94, 0.20, 0.16), metallic=0.0, roughness=0.2, emission=(0.94, 0.20, 0.16, 3.2))
-    mat_lamp = make_mat("HalogenFloodLens", (1.0, 0.93, 0.78), metallic=0.0, roughness=0.1, emission=(1.0, 0.92, 0.74, 4.5))
-    mat_pipe_teal = make_mat("ManifoldPetrol", (0.08, 0.38, 0.44), metallic=0.0, roughness=0.32, coat=0.25)
-    mat_wheel_red = make_mat("ValveWheelCrimson", (0.76, 0.16, 0.10), metallic=0.0, roughness=0.34, coat=0.3)
+    mat_green_led = make_mat("LedGreen", (0.08, 0.85, 0.46), metallic=0.0, roughness=0.22, emission=(0.08, 0.90, 0.46, 1.4))
+    mat_red_led = make_mat("LedRed", (0.94, 0.20, 0.16), metallic=0.0, roughness=0.22, emission=(0.94, 0.20, 0.16, 1.4))
+    mat_lamp = make_mat("HalogenFloodLens", (1.0, 0.92, 0.76), metallic=0.0, roughness=0.18, emission=(1.0, 0.90, 0.72, 1.1))
+    mat_pipe_teal = make_mat("ManifoldPetrol", (0.08, 0.38, 0.44), metallic=0.0, roughness=0.34, coat=0.20)
+    mat_wheel_red = make_mat("ValveWheelCrimson", (0.76, 0.16, 0.10), metallic=0.0, roughness=0.36, coat=0.25)
 
     root = make_empty("WellheadBOPAssembly")
 
-    # Heavy rig substructure collar + diagonal brace legs grounding the BOP
-    build_box("WellheadBaseSkid", 3.1, 2.5, 0.16, mat_dark_steel, (0, 0, 0.08), parent=root, bevel_w=0.02)
+    # Heavy rig substructure collar flush with rig floor (top at z=0.0)
+    build_box("WellheadBaseSkid", 3.1, 2.5, 0.10, mat_dark_steel, (0, 0, 0.05), parent=root, bevel_w=0.015)
     for sx in (-1.35, 1.35):
         for sy in (-1.05, 1.05):
-            build_box(f"SubstructCol_{sx}_{sy}", 0.18, 0.18, 1.65, mat_dark_steel, (sx, sy, -0.78), parent=root, bevel_w=0.015)
-    # Rotary cellar floor grating frame
+            build_box(f"SubstructCol_{sx}_{sy}", 0.18, 0.18, 1.55, mat_dark_steel, (sx, sy, -0.78), parent=root, bevel_w=0.015)
     for gx in (-0.95, 0.95):
-        build_box(f"SubstructBeam_{gx}", 0.14, 2.35, 0.18, mat_galv, (gx, 0, -0.02), parent=root, bevel_w=0.01)
+        build_box(f"SubstructBeam_{gx}", 0.14, 2.35, 0.16, mat_galv, (gx, 0, -0.08), parent=root, bevel_w=0.01)
 
-    # Perimeter yellow safety handrails WITH industrial toe-boards (back & right)
-    build_box("ToeBoardBack", 6.5, 0.05, 0.14, mat_rail, (0.0, 2.35, 0.09), parent=root, bevel_w=0.005)
-    build_box("ToeBoardRight", 0.05, 4.1, 0.14, mat_rail, (3.2, 0.35, 0.09), parent=root, bevel_w=0.005)
+    # Perimeter yellow safety handrails WITH toe-boards (extended right to x=4.65 to enclose relocated Koomey)
+    build_box("ToeBoardBack", 7.9, 0.05, 0.14, mat_rail, (0.72, 2.45, 0.09), parent=root, bevel_w=0.005)
+    build_box("ToeBoardRight", 0.05, 4.3, 0.14, mat_rail, (4.65, 0.32, 0.09), parent=root, bevel_w=0.005)
     for rail_z in (0.56, 1.08):
-        build_tube(f"HandrailBack_{rail_z}", [(-3.2, 2.35, rail_z), (3.2, 2.35, rail_z)], 0.028, mat_rail, 10, parent=root)
-        build_tube(f"HandrailRight_{rail_z}", [(3.2, 2.35, rail_z), (3.2, -1.65, rail_z)], 0.028, mat_rail, 10, parent=root)
-    for px in (-3.2, -1.6, 0.0, 1.6, 3.2):
-        build_cylinder(f"RailPostB_{px}", 0.032, 0.032, 1.12, 10, mat_rail, (px, 2.35, 0.56), parent=root, bevel_w=0.0)
-    for py in (1.2, 0.0, -1.65):
-        build_cylinder(f"RailPostR_{py}", 0.032, 0.032, 1.12, 10, mat_rail, (3.2, py, 0.56), parent=root, bevel_w=0.0)
+        build_tube(f"HandrailBack_{rail_z}", [(-3.2, 2.45, rail_z), (4.65, 2.45, rail_z)], 0.028, mat_rail, 8, parent=root)
+        build_tube(f"HandrailRight_{rail_z}", [(4.65, 2.45, rail_z), (4.65, -1.80, rail_z)], 0.028, mat_rail, 8, parent=root)
+    for px in (-3.2, -1.6, 0.0, 1.6, 3.2, 4.65):
+        build_cylinder(f"RailPostB_{px}", 0.032, 0.032, 1.12, 8, mat_rail, (px, 2.45, 0.56), parent=root, bevel_w=0.0)
+    for py in (1.2, 0.0, -1.80):
+        build_cylinder(f"RailPostR_{py}", 0.032, 0.032, 1.12, 8, mat_rail, (4.65, py, 0.56), parent=root, bevel_w=0.0)
 
-    # Casing Head Spool & 20-bolt API 6B Flanges
-    build_api_flange("Flange_CasingHeadBot", 0.78, 0.27, 0.17, 16, mat_dark_steel, mat_steel, mat_brass, (0, 0, 0.24), parent=root)
-    build_cylinder("CasingHeadSpool", 0.44, 0.44, 0.52, 32, mat_dark_steel, (0, 0, 0.56), parent=root)
-    # Side outlet flanges on casing spool
+    # Casing Head Spool & 16-bolt API 6B Flanges
+    build_api_flange("Flange_CasingHeadBot", 0.78, 0.27, 0.17, 16, mat_dark_steel, mat_steel, mat_brass, (0, 0, 0.22), parent=root)
+    build_cylinder("CasingHeadSpool", 0.44, 0.44, 0.52, 28, mat_dark_steel, (0, 0, 0.54), parent=root)
     for side in (-1, 1):
-        build_cylinder(f"SpoolOutlet_{side}", 0.16, 0.16, 0.26, 20, mat_dark_steel, (side * 0.46, 0, 0.56), (0, math.pi * 0.5, 0), parent=root)
-    build_api_flange("Flange_CasingHeadTop", 0.78, 0.27, 0.17, 16, mat_dark_steel, mat_steel, mat_brass, (0, 0, 0.90), parent=root)
+        build_cylinder(f"SpoolOutlet_{side}", 0.16, 0.16, 0.26, 18, mat_dark_steel, (side * 0.46, 0, 0.54), (0, math.pi * 0.5, 0), parent=root)
+    build_api_flange("Flange_CasingHeadTop", 0.78, 0.27, 0.17, 16, mat_dark_steel, mat_steel, mat_brass, (0, 0, 0.88), parent=root)
 
-    # Double Pipe Ram BOP (Forged Cameron-style housing with bolted side bonnet doors & hydraulic cylinders)
-    build_box("RamBodyBack", 1.48, 0.80, 1.28, mat_red, (0, 0.18, 1.62), parent=root, bevel_w=0.045)
-    build_box("RamFrontCutaway", 1.42, 0.36, 1.20, mat_red, (0, -0.38, 1.62), parent=root, bevel_w=0.035)
-    # Center divider rib separating upper/lower ram cavities visually
-    build_box("RamDividerRib", 1.54, 0.88, 0.08, mat_red, (0, 0.18, 1.62), parent=root, bevel_w=0.015)
+    # True HOLLOW C-Shaped Double Pipe Ram BOP (zero coplanar z-fighting!)
+    # Interior cavity spans x=[-0.54..+0.54], y=[-0.26..+0.24], z=[1.15..2.09]
+    build_box("RamBodyBack", 1.52, 0.26, 1.28, mat_red, (0, 0.37, 1.62), parent=root, bevel_w=0.03)
+    build_box("RamBodyTop", 1.52, 0.72, 0.17, mat_red, (0, 0.14, 2.175), parent=root, bevel_w=0.025)
+    build_box("RamBodyBottom", 1.52, 0.72, 0.17, mat_red, (0, 0.14, 1.065), parent=root, bevel_w=0.025)
+    for side in (-1, 1):
+        build_box(f"RamBodySide_{side}", 0.22, 0.72, 0.96, mat_red, (side * 0.65, 0.14, 1.62), parent=root, bevel_w=0.025)
+    # Recessed internal divider web inside back wall only (NEVER sticking across front cutaway!)
+    build_box("RamDividerWeb", 1.08, 0.10, 0.07, mat_dark_steel, (0, 0.21, 1.62), parent=root, bevel_w=0.01)
+    # Removable front cutaway shell (hidden when Cutaway=ON)
+    build_box("RamFrontCutaway", 1.50, 0.16, 1.24, mat_red, (0, -0.30, 1.62), parent=root, bevel_w=0.03)
+
     for side in (-1, 1):
         # Bolted bonnet door plate
-        build_box(f"RamBonnetDoor_{side}", 0.14, 0.68, 0.96, mat_red, (side * 0.78, 0.06, 1.62), parent=root, bevel_w=0.02)
+        build_box(f"RamBonnetDoor_{side}", 0.14, 0.64, 0.96, mat_red, (side * 0.80, 0.14, 1.62), parent=root, bevel_w=0.02)
         for bz in (1.28, 1.62, 1.96):
-            for by in (-0.18, 0.30):
-                build_cylinder(f"BonnetBolt_{side}_{bz}_{by}", 0.030, 0.030, 0.09, 6, mat_steel, (side * 0.86, by, bz), (0, math.pi * 0.5, 0), parent=root, flat=True)
-        # Twin hydraulic operating cylinders + chrome locking shafts + 6-spoke handwheels
+            for by in (-0.08, 0.36):
+                build_cylinder(f"BonnetBolt_{side}_{bz}_{by}", 0.028, 0.028, 0.09, 6, mat_steel, (side * 0.88, by, bz), (0, math.pi * 0.5, 0), parent=root, flat=True)
         for rz in (1.42, 1.82):
-            build_cylinder(f"RamActuator_{side}_{rz}", 0.16, 0.15, 0.56, 20, mat_dark_steel, (side * 1.12, 0.06, rz), (0, math.pi * 0.5, 0), parent=root)
-            build_cylinder(f"RamLockShaft_{side}_{rz}", 0.055, 0.055, 0.38, 14, mat_chrome, (side * 1.48, 0.06, rz), (0, math.pi * 0.5, 0), parent=root)
-        build_handwheel(f"RamLockWheel_{side}", 0.20, mat_rail, mat_chrome, (side * 1.66, 0.06, 1.62), (0, math.pi * 0.5, 0), parent=root)
+            build_cylinder(f"RamActuator_{side}_{rz}", 0.15, 0.14, 0.52, 18, mat_dark_steel, (side * 1.12, 0.14, rz), (0, math.pi * 0.5, 0), parent=root)
+            build_cylinder(f"RamLockShaft_{side}_{rz}", 0.052, 0.052, 0.36, 12, mat_chrome, (side * 1.46, 0.14, rz), (0, math.pi * 0.5, 0), parent=root)
+        build_handwheel(f"RamLockWheel_{side}", 0.19, mat_rail, mat_chrome, (side * 1.64, 0.14, 1.62), (0, math.pi * 0.5, 0), parent=root)
 
-    # Internal Moving Pipe Rams (bound by Lot3DStage.tsx)
+    # Internal Moving Pipe Rams sitting cleanly inside hollow cavity (y=0.0, front=-0.16, back=+0.16)
     for name, sx in (("UpperRamLeft", -0.32), ("UpperRamRight", 0.32)):
         rgrp = make_empty(name, (sx, 0.0, 1.62), parent=root)
-        build_box(f"{name}_Steel", 0.34, 0.44, 0.32, mat_steel, parent=rgrp, bevel_w=0.015)
-        build_box(f"{name}_Rubber", 0.08, 0.40, 0.28, mat_rubber, (-0.17 if sx > 0 else 0.17, 0, 0), parent=rgrp, bevel_w=0.008)
+        build_box(f"{name}_Steel", 0.32, 0.32, 0.30, mat_steel, parent=rgrp, bevel_w=0.015)
+        build_box(f"{name}_Rubber", 0.08, 0.28, 0.26, mat_rubber, (-0.16 if sx > 0 else 0.16, 0, 0), parent=rgrp, bevel_w=0.008)
 
     # Intermediate Flange with BX Brass Ring Gasket
     build_api_flange("Flange_RamToAnnular", 0.80, 0.27, 0.18, 20, mat_steel, mat_chrome, mat_brass, (0, 0, 2.34), parent=root)
@@ -515,49 +519,67 @@ def build_wellhead_bop():
     build_cylinder("RotaryTableCollar", 0.78, 0.78, 0.18, 32, mat_galv, (0, 0, 4.18), parent=root)
     build_cylinder("MasterBushing", 0.46, 0.48, 0.22, 24, mat_yellow, (0, 0, 4.24), parent=root)
 
-    # Lower Galvanized Steel Derrick Mast (bright metallic steel + ladder + floodlights!)
-    mast_h = 7.4
+    # COMPLETE Galvanized Steel Derrick Mast -> Crown Block -> Wirelines -> Monkey Board -> Drawworks!
+    mast_h = 8.4
     mast_bot = 2.25
-    mast_top = 1.25
+    mast_top = 1.05
     corners_b = [(-mast_bot, -mast_bot), (mast_bot, -mast_bot), (mast_bot, mast_bot), (-mast_bot, mast_bot)]
     corners_t = [(-mast_top, -mast_top), (mast_top, -mast_top), (mast_top, mast_top), (-mast_top, mast_top)]
     for i in range(4):
         bx, by = corners_b[i]
         tx, ty = corners_t[i]
-        build_tube(f"DerrickLeg_{i}", [(bx, by, 0.08), (tx, ty, mast_h)], 0.095, mat_galv, 8, parent=root)
-        # Base gusset footplate anchoring leg to deck
-        build_box(f"DerrickFoot_{i}", 0.38, 0.38, 0.12, mat_dark_steel, (bx, by, 0.06), parent=root, bevel_w=0.015)
+        build_tube(f"DerrickLeg_{i}", [(bx, by, 0.04), (tx, ty, mast_h)], 0.092, mat_galv, 8, parent=root)
+        build_box(f"DerrickFoot_{i}", 0.38, 0.38, 0.10, mat_dark_steel, (bx, by, 0.05), parent=root, bevel_w=0.015)
         nx_b, ny_b = corners_b[(i + 1) % 4]
         nx_t, ny_t = corners_t[(i + 1) % 4]
         if i != 0:
-            for frac in (0.30, 0.62, 0.92):
-                p0 = (bx + (tx - bx) * frac, by + (ty - by) * frac, 0.08 + (mast_h - 0.08) * frac)
-                p1 = (nx_b + (nx_t - nx_b) * frac, ny_b + (ny_t - ny_b) * frac, 0.08 + (mast_h - 0.08) * frac)
-                build_tube(f"DerrickGirt_{i}_{frac}", [p0, p1], 0.052, mat_galv, 6, parent=root)
-            for f0, f1 in ((0.30, 0.62), (0.62, 0.92)):
-                q0 = (bx + (tx - bx) * f0, by + (ty - by) * f0, 0.08 + (mast_h - 0.08) * f0)
-                q1 = (nx_b + (nx_t - nx_b) * f1, ny_b + (ny_t - ny_b) * f1, 0.08 + (mast_h - 0.08) * f1)
-                q2 = (nx_b + (nx_t - nx_b) * f0, ny_b + (ny_t - ny_b) * f0, 0.08 + (mast_h - 0.08) * f0)
-                q3 = (bx + (tx - bx) * f1, by + (ty - by) * f1, 0.08 + (mast_h - 0.08) * f1)
-                build_tube(f"DerrickX1_{i}_{f0}", [q0, q1], 0.034, mat_galv, 6, parent=root)
-                build_tube(f"DerrickX2_{i}_{f0}", [q2, q3], 0.034, mat_galv, 6, parent=root)
+            for frac in (0.28, 0.56, 0.80, 1.0):
+                p0 = (bx + (tx - bx) * frac, by + (ty - by) * frac, 0.04 + (mast_h - 0.04) * frac)
+                p1 = (nx_b + (nx_t - nx_b) * frac, ny_b + (ny_t - ny_b) * frac, 0.04 + (mast_h - 0.04) * frac)
+                build_tube(f"DerrickGirt_{i}_{frac}", [p0, p1], 0.050, mat_galv, 6, parent=root)
+            for f0, f1 in ((0.28, 0.56), (0.56, 0.80), (0.80, 1.0)):
+                q0 = (bx + (tx - bx) * f0, by + (ty - by) * f0, 0.04 + (mast_h - 0.04) * f0)
+                q1 = (nx_b + (nx_t - nx_b) * f1, ny_b + (ny_t - ny_b) * f1, 0.04 + (mast_h - 0.04) * f1)
+                q2 = (nx_b + (nx_t - nx_b) * f0, ny_b + (ny_t - ny_b) * f0, 0.04 + (mast_h - 0.04) * f0)
+                q3 = (bx + (tx - bx) * f1, by + (ty - by) * f1, 0.04 + (mast_h - 0.04) * f1)
+                build_tube(f"DerrickX1_{i}_{f0}", [q0, q1], 0.032, mat_galv, 6, parent=root)
+                build_tube(f"DerrickX2_{i}_{f0}", [q2, q3], 0.032, mat_galv, 6, parent=root)
 
+    # Top Crown Block Cap Frame + 4 Yellow Crown Sheaves + Railing
+    build_tube("CrownFrontBeam", [(-mast_top, -mast_top, mast_h), (mast_top, -mast_top, mast_h)], 0.068, mat_galv, 8, parent=root)
+    build_box("CrownBlockDeck", 2.38, 2.38, 0.16, mat_dark_steel, (0, 0, mast_h + 0.08), parent=root, bevel_w=0.02)
+    for cx_b in (-0.52, 0.52):
+        build_box(f"CrownBeam_{cx_b}", 0.16, 1.55, 0.42, mat_yellow, (cx_b, 0, mast_h + 0.34), parent=root, bevel_w=0.015)
+    for sh_x in (-0.24, -0.08, 0.08, 0.24):
+        build_cylinder(f"CrownSheave_{sh_x}", 0.30, 0.30, 0.055, 18, mat_yellow, (sh_x, 0, mast_h + 0.46), (0, math.pi * 0.5, 0), parent=root, bevel_w=0.004)
+        # Drilling wirelines connecting Crown Sheaves straight down to Traveling Block!
+        build_tube(f"DrillLine_{sh_x}", [(sh_x, -0.18, mast_h + 0.25), (sh_x, -0.18, 6.85)], 0.014, mat_dark_steel, 6, parent=root)
+        build_tube(f"DrillLineBack_{sh_x}", [(sh_x, 0.18, mast_h + 0.25), (sh_x, 0.18, 6.85)], 0.014, mat_dark_steel, 6, parent=root)
+    # Crown top safety railing
+    for cz in (mast_h + 0.48, mast_h + 0.82):
+        build_tube(f"CrownRail_{cz}", [(-1.16, -1.16, cz), (1.16, -1.16, cz), (1.16, 1.16, cz), (-1.16, 1.16, cz)], 0.022, mat_rail, 6, parent=root, closed=True)
+    # Monkey Board working platform on rear side
+    build_box("MonkeyBoardDeck", 2.25, 0.72, 0.10, mat_dark_steel, (0, 1.32, 5.45), parent=root, bevel_w=0.01)
+    build_tube("MonkeyBoardRail", [(-1.10, 1.66, 6.08), (1.10, 1.66, 6.08)], 0.022, mat_rail, 6, parent=root)
+    # Drawworks drum housing grounded on rear rig floor
+    build_box("DrawworksHousing", 1.85, 0.96, 0.92, mat_teal, (0, 1.78, 0.48), parent=root, bevel_w=0.03)
+    build_cylinder("DrawworksDrum", 0.34, 0.34, 1.15, 18, mat_dark_steel, (0, 1.68, 0.56), (0, math.pi * 0.5, 0), parent=root)
     # Caged Access Ladder running up rear-left derrick leg
     lx_b, ly_b = -2.25, 2.02
-    lx_t, ly_t = -1.25, 1.02
-    for side_off in (-0.22, 0.22):
-        build_tube(f"LadderRail_{side_off}", [(lx_b + side_off, ly_b, 0.12), (lx_t + side_off, ly_t, mast_h - 0.4)], 0.022, mat_rail, 6, parent=root)
+    lx_t, ly_t = -1.05, 0.92
+    for side_off in (-0.20, 0.20):
+        build_tube(f"LadderRail_{side_off}", [(lx_b + side_off, ly_b, 0.10), (lx_t + side_off, ly_t, mast_h)], 0.020, mat_rail, 6, parent=root)
     for k in range(18):
         f = k / 17.0
-        rz = 0.25 + f * (mast_h - 0.85)
+        rz = 0.28 + f * (mast_h - 0.55)
         rx = lx_b + (lx_t - lx_b) * f
         ry = ly_b + (ly_t - ly_b) * f
-        build_tube(f"LadderRung_{k}", [(rx - 0.22, ry, rz), (rx + 0.22, ry, rz)], 0.014, mat_rail, 6, parent=root)
+        build_tube(f"LadderRung_{k}", [(rx - 0.20, ry, rz), (rx + 0.20, ry, rz)], 0.014, mat_rail, 6, parent=root)
 
-    # 4 Overhead Halogen Rig Floodlight Fixtures on mast top ring
-    for fi, (fx, fy) in enumerate(((-1.32, 1.32), (1.32, 1.32), (-1.45, -1.0), (1.45, -1.0))):
-        build_box(f"RigFloodHousing_{fi}", 0.44, 0.22, 0.24, mat_dark_steel, (fx, fy, 6.25), (math.radians(38), 0, math.radians(-45 if fx > 0 else 45)), parent=root, bevel_w=0.015)
-        build_box(f"RigFloodLamp_{fi}", 0.36, 0.04, 0.18, mat_lamp, (fx, fy - 0.10, 6.20), (math.radians(38), 0, math.radians(-45 if fx > 0 else 45)), parent=root, bevel_w=0.005)
+    # Subtle Overhead Rig Floodlight Housings (low non-glare emission)
+    for fi, (fx, fy) in enumerate(((-1.28, 1.28), (1.28, 1.28))):
+        build_box(f"RigFloodHousing_{fi}", 0.40, 0.20, 0.22, mat_dark_steel, (fx, fy, 6.85), (math.radians(38), 0, math.radians(-45 if fx > 0 else 45)), parent=root, bevel_w=0.015)
+        build_box(f"RigFloodLamp_{fi}", 0.32, 0.04, 0.15, mat_lamp, (fx, fy - 0.09, 6.80), (math.radians(38), 0, math.radians(-45 if fx > 0 else 45)), parent=root, bevel_w=0.005)
 
     # Detailed Top Drive, Traveling Block w/ Sheaves, Swivel & Bail Links
     td_grp = make_empty("TopDriveAssembly", (0, 0, 5.45), parent=root)
@@ -583,45 +605,46 @@ def build_wellhead_bop():
     build_cylinder("DrillpipeThroughBOP", 0.115, 0.115, 5.75, 24, mat_steel, (0, 0, 2.58), parent=root, bevel_w=0.0)
     build_cylinder("DrillpipeToolJoint", 0.155, 0.155, 0.38, 24, mat_dark_steel, (0, 0, 4.55), parent=root, bevel_w=0.01)
 
-    # Left Choke & Kill Bleed Manifold (high-detail gate valves + flanges)
-    build_tube("ChokeLinePipe", [(-0.46, 0.0, 0.56), (-1.18, 0.0, 0.56), (-1.18, -0.55, 0.56), (-1.92, -0.55, 0.56), (-1.92, -0.55, 1.08)], 0.075, mat_pipe_teal, 14, parent=root)
-    build_box("ChokeValveBody", 0.32, 0.32, 0.36, mat_dark_steel, (-1.48, -0.55, 0.56), parent=root, bevel_w=0.02)
-    build_handwheel("ValveWheel_ChokeBleed", 0.23, mat_wheel_red, mat_chrome, (-1.48, -0.55, 0.94), parent=root)
+    # Left Choke & Kill Bleed Manifold (clear of front derrick leg for Roughneck access)
+    build_tube("ChokeLinePipe", [(-0.46, 0.0, 0.54), (-1.18, 0.0, 0.54), (-1.18, -0.55, 0.54), (-1.92, -0.55, 0.54), (-1.92, -0.55, 1.08)], 0.075, mat_pipe_teal, 12, parent=root)
+    build_box("ChokeValveBody", 0.32, 0.32, 0.36, mat_dark_steel, (-1.40, -0.55, 0.54), parent=root, bevel_w=0.02)
+    build_handwheel("ValveWheel_ChokeBleed", 0.23, mat_wheel_red, mat_chrome, (-1.40, -0.55, 0.92), parent=root)
 
     # Right Cement Inlet Manifold + Vertical Standpipe Riser
-    build_tube("CementInletPipe", [(0.46, 0.0, 0.56), (1.35, 0.0, 0.56), (1.35, -0.55, 0.56), (2.15, -0.55, 0.56)], 0.075, mat_pipe_teal, 14, parent=root)
-    build_box("CementValveBody", 0.32, 0.32, 0.36, mat_dark_steel, (1.62, -0.55, 0.56), parent=root, bevel_w=0.02)
-    build_handwheel("ValveWheel_CementLine", 0.23, mat_wheel_red, mat_chrome, (1.62, -0.55, 0.94), parent=root)
-    build_tube("StandpipeRigLine", [(1.16, -0.55, 0.56), (1.16, -0.55, 2.55)], 0.072, mat_galv, 14, parent=root)
+    build_tube("CementInletPipe", [(0.46, 0.0, 0.54), (1.35, 0.0, 0.54), (1.35, -0.55, 0.54), (2.15, -0.55, 0.54)], 0.075, mat_pipe_teal, 12, parent=root)
+    build_box("CementValveBody", 0.32, 0.32, 0.36, mat_dark_steel, (1.62, -0.55, 0.54), parent=root, bevel_w=0.02)
+    build_handwheel("ValveWheel_CementLine", 0.23, mat_wheel_red, mat_chrome, (1.62, -0.55, 0.92), parent=root)
+    build_tube("StandpipeRigLine", [(1.16, -0.55, 0.54), (1.16, -0.55, 2.55)], 0.072, mat_galv, 12, parent=root)
     build_handwheel("ValveWheel_Standpipe", 0.21, mat_rail, mat_chrome, (1.16, -0.84, 1.22), (math.pi * 0.5, 0, 0), parent=root)
 
-    # Koomey Accumulator Unit: 8 red N2 bottles in 2 rows + steel header + slanted console
-    koomey = make_empty("KoomeyControlPanel", (2.32, -1.62, 0.0), (0, 0, math.radians(-24)), parent=root)
+    # Koomey Accumulator Unit: RELOCATED COMPLETELY OUTSIDE ALL DERRICK LEGS (x=3.55, y=-1.35)!
+    koomey = make_empty("KoomeyControlPanel", (3.55, -1.35, 0.0), (0, 0, math.radians(-18)), parent=root)
     build_box("KoomeySkidBase", 1.18, 1.04, 0.10, mat_dark_steel, (0, 0.12, 0.05), parent=koomey, bevel_w=0.015)
     build_box("KoomeyPedestal", 0.84, 0.44, 1.06, mat_dark_steel, (0, -0.02, 0.60), parent=koomey, bevel_w=0.02)
     build_box("KoomeyCabinet", 1.04, 0.54, 0.78, mat_teal, (0, -0.02, 1.44), parent=koomey, bevel_w=0.028)
     build_uv_quad("KoomeyFaceplate", 0.90, 0.64, mat_face, (0, -0.296, 1.44), parent=koomey)
-    build_sphere("KoomeyLed_Open", 0.044, 14, mat_green_led, (-0.23, -0.308, 1.60), parent=koomey)
-    build_sphere("KoomeyLed_Closed", 0.044, 14, mat_red_led, (0.23, -0.308, 1.60), parent=koomey)
-    lever_piv = make_empty("KoomeyLever_Annular", (-0.19, -0.31, 1.35), parent=koomey)
-    build_cylinder("KoomeyLeverShaft", 0.018, 0.018, 0.28, 12, mat_chrome, (0, -0.06, 0.12), (math.radians(-30), 0, 0), parent=lever_piv, bevel_w=0.0)
-    build_sphere("KoomeyLeverKnob", 0.044, 14, mat_yellow, (0, -0.14, 0.24), parent=lever_piv)
+    # Realistic pilot-light LEDs positioned cleanly BELOW "OPEN" / "CLOSE" text (z=1.48 vs text z=1.60!)
+    build_sphere("KoomeyLed_Open", 0.024, 12, mat_green_led, (-0.23, -0.304, 1.48), parent=koomey)
+    build_sphere("KoomeyLed_Closed", 0.024, 12, mat_red_led, (0.23, -0.304, 1.48), parent=koomey)
+    lever_piv = make_empty("KoomeyLever_Annular", (-0.22, -0.308, 1.28), parent=koomey)
+    build_cylinder("KoomeyLeverShaft", 0.016, 0.016, 0.24, 10, mat_chrome, (0, -0.05, 0.10), (math.radians(-30), 0, 0), parent=lever_piv, bevel_w=0.0)
+    build_sphere("KoomeyLeverKnob", 0.036, 12, mat_yellow, (0, -0.11, 0.20), parent=lever_piv)
 
     # 8 Red Precharged Accumulator Bottles (2 rows of 4) + Brass Header Manifold
     for row_i, by in enumerate((0.28, 0.52)):
         for i in range(4):
             bx = -0.36 + i * 0.24
-            build_cylinder(f"KoomeyBottle_{row_i}_{i}", 0.092, 0.092, 1.32, 16, mat_red, (bx, by, 0.76), parent=koomey)
-            build_sphere(f"KoomeyBottleCap_{row_i}_{i}", 0.092, 14, mat_red, (bx, by, 1.42), parent=koomey)
-            build_cylinder(f"KoomeyNeck_{row_i}_{i}", 0.025, 0.025, 0.14, 10, mat_brass, (bx, by, 1.54), parent=koomey, bevel_w=0.0)
-        build_tube(f"KoomeyHeader_{row_i}", [(-0.42, by, 1.60), (0.42, by, 1.60)], 0.032, mat_steel, 10, parent=koomey)
+            build_cylinder(f"KoomeyBottle_{row_i}_{i}", 0.092, 0.092, 1.32, 14, mat_red, (bx, by, 0.76), parent=koomey)
+            build_sphere(f"KoomeyBottleCap_{row_i}_{i}", 0.092, 12, mat_red, (bx, by, 1.42), parent=koomey)
+            build_cylinder(f"KoomeyNeck_{row_i}_{i}", 0.025, 0.025, 0.14, 8, mat_brass, (bx, by, 1.54), parent=koomey, bevel_w=0.0)
+        build_tube(f"KoomeyHeader_{row_i}", [(-0.42, by, 1.60), (0.42, by, 1.60)], 0.032, mat_steel, 8, parent=koomey)
 
     setup_studio_render_and_export(
         scene,
         "lot_wellhead_bop.glb",
         "preview_wellhead_bop.png",
-        (6.8, -10.5, 4.6),
-        (0.2, -0.2, 3.0),
+        (8.2, -12.6, 5.4),
+        (0.4, -0.2, 3.8),
         hide_preview_names={"BOPFrontCutaway", "RamFrontCutaway"},
     )
 
@@ -747,6 +770,9 @@ def build_subsurface_shoe():
     build_revolved("FloatCollar", [(0.26, 0.92), (0.36, 0.92), (0.36, 1.12), (0.26, 1.12), (0.26, 0.92)], 28, mat_shoe, start_deg=-30, sweep_deg=240, parent=root, cap_ends=True)
     build_revolved("CasingShoe", [(0.32, 0.0), (0.48, 0.06), (0.47, 0.30), (0.36, 0.30), (0.32, 0.0)], 32, mat_shoe, start_deg=-30, sweep_deg=240, parent=root, cap_ends=True)
     build_revolved("OpenHoleRatHoleWall", [(0.38, -0.98), (0.42, -0.98), (0.42, 0.0), (0.38, 0.0), (0.38, -0.98)], 32, mat_rathole, start_deg=-30, sweep_deg=240, parent=root, cap_ends=True)
+    # Crisp 3D collar rings framing the exact 3–5 m open-hole LOT test zone below the casing shoe
+    build_revolved("TestZoneTopRing", [(0.42, -0.02), (0.50, -0.02), (0.50, 0.03), (0.42, 0.03), (0.42, -0.02)], 32, mat_shoe, start_deg=-30, sweep_deg=240, parent=root, cap_ends=True)
+    build_revolved("TestZoneBotRing", [(0.42, -1.00), (0.50, -1.00), (0.50, -0.95), (0.42, -0.95), (0.42, -1.00)], 32, mat_shoe, start_deg=-30, sweep_deg=240, parent=root, cap_ends=True)
 
     # 5-blade PDC Drill Bit with tungsten cutters
     bit_grp = make_empty("DrillBitAssembly", (0, 0, 0.58), parent=root)

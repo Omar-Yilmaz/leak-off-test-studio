@@ -289,7 +289,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen lg:h-screen lg:overflow-hidden flex flex-col bg-[var(--surface-canvas)] text-[var(--text-primary)]">
+    <div className="min-h-screen md:h-screen md:overflow-hidden flex flex-col bg-[var(--surface-canvas)] text-[var(--text-primary)]">
       {/* Stitch v4.0 Top Precision Command Ribbon (52px) */}
       <header className="print:hidden h-[52px] shrink-0 px-3 sm:px-4 border-b border-[var(--border-hairline)] bg-[var(--surface-shell)] flex items-center justify-between gap-2 z-30">
         {/* Start: Brand Mark + Compact Well Tag */}
@@ -308,10 +308,10 @@ export default function App() {
           </div>
         </div>
 
-        {/* Center: Desktop Segmented 5-Lab Switcher */}
+        {/* Center: Desktop Segmented 5-Lab Switcher (shows at md: >= 768px so medium windows never wrap into mobile dock) */}
         <nav
           aria-label="Primary workspaces"
-          className="hidden lg:inline-flex items-center rounded-[6px] border border-[var(--border-hairline)] bg-[var(--surface-inset)] p-0.5 gap-0.5"
+          className="hidden md:inline-flex items-center rounded-[6px] border border-[var(--border-hairline)] bg-[var(--surface-inset)] p-0.5 gap-0.5"
         >
           {navItems.map(({ id, labelAr, labelEn, Icon }) => {
             const active = workspace === id;
@@ -474,9 +474,9 @@ export default function App() {
       )}
 
       {/* Unobstructed Full-Viewport Active Lab */}
-      <main className="print:hidden flex-1 min-h-0 relative pb-16 lg:pb-0">
+      <main className="print:hidden flex-1 min-h-0 relative pb-16 md:pb-0">
         {workspace === 'stage3d' && (
-          <div className="h-[calc(100vh-116px)] lg:h-full w-full">
+          <div className="h-[calc(100vh-116px)] md:h-full w-full">
             <Lot3DStage
               sim={sim}
               current={cur3d}
@@ -512,7 +512,7 @@ export default function App() {
         )}
 
         {workspace === 'lab2d' && (
-          <div className="h-[calc(100vh-116px)] lg:h-full w-full">
+          <div className="h-[calc(100vh-116px)] md:h-full w-full">
             <Lot2DLab
               sim={sim}
               current={cur2d}
@@ -541,7 +541,7 @@ export default function App() {
         )}
 
         {workspace === 'plot' && (
-          <div className="h-[calc(100vh-116px)] lg:h-full w-full">
+          <div className="h-[calc(100vh-116px)] md:h-full w-full">
             <LotPlotLab
               sim={sim}
               current={curPlot}
@@ -659,7 +659,7 @@ export default function App() {
       </main>
 
       {/* Mobile Sticky Bottom 5-Tab Dock */}
-      <nav className="print:hidden lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-[var(--border-hairline)] bg-[var(--surface-shell)] grid grid-cols-5 px-1 py-1.5">
+      <nav className="print:hidden md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-[var(--border-hairline)] bg-[var(--surface-shell)] grid grid-cols-5 px-1 py-1.5">
         {navItems.map(({ id, labelAr, labelEn, Icon }) => {
           const active = workspace === id;
           return (

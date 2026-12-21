@@ -2,10 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import gsap from 'gsap';
 import {
   ChevronLeft,
@@ -18,7 +14,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import type { CurvePoint, LotSimulationResult } from '../engine/lotPhysics';
-import { CREW_PROFILES, OPERATIONAL_STEPS, type CameraPresetId } from '../data/lotKnowledge';
+import { CREW_PROFILES, OPERATIONAL_STEPS, type CameraPresetId, type CrewRole } from '../data/lotKnowledge';
 import type { Lang } from '../data/i18n';
 import {
   createDiamondPlateTexture,
@@ -53,13 +49,38 @@ const CAMERA_PRESETS: Record<
   CameraPresetId,
   { pos: [number, number, number]; target: [number, number, number]; labelAr: string; labelEn: string }
 > = {
-  overview: { pos: [13.2, 6.4, 15.8], target: [-0.3, 1.35, 0.0], labelAr: 'الموقع الكامل', labelEn: 'Full Rig' },
-  bop: { pos: [3.4, 2.9, 4.5], target: [0.0, 2.0, 0.0], labelAr: 'مانع الانفجار', labelEn: 'BOP' },
-  flanges: { pos: [2.5, 1.5, 3.0], target: [0.0, 1.0, 0.0], labelAr: 'الفلنجات والبراغي', labelEn: 'Bolts' },
-  cement_unit: { pos: [-5.9, 2.4, 4.8], target: [-4.3, 0.9, 0.2], labelAr: 'وحدة التسميت', labelEn: 'Pump Unit' },
-  koomey: { pos: [3.08, 1.56, 2.98], target: [2.32, 1.44, 1.62], labelAr: 'لوحة Koomey', labelEn: 'Koomey' },
-  shoe: { pos: [1.9, -2.5, 6.2], target: [0.0, -3.65, 0.0], labelAr: 'الحذاء والشق', labelEn: 'Shoe & Frac' },
-  crew: { pos: [0.0, 2.35, 9.2], target: [-0.4, 1.0, 1.6], labelAr: 'طاقم العمل', labelEn: 'Crew' },
+  overview: { pos: [14.8, 6.8, 18.2], target: [0.3, 3.0, 0.2], labelAr: 'الموقع الكامل', labelEn: 'Full Rig' },
+  bop: { pos: [3.2, 2.35, 4.9], target: [0.0, 2.05, 0.0], labelAr: 'مانع الانفجار', labelEn: 'BOP' },
+  flanges: { pos: [2.4, 1.35, 3.1], target: [0.0, 0.85, 0.0], labelAr: 'الفلنجات والبراغي', labelEn: 'Bolts' },
+  cement_unit: { pos: [-5.8, 2.4, 5.2], target: [-4.2, 0.9, 0.25], labelAr: 'وحدة التسميت', labelEn: 'Pump Unit' },
+  koomey: { pos: [3.78, 1.56, 3.20], target: [3.55, 1.44, 1.35], labelAr: 'لوحة Koomey', labelEn: 'Koomey' },
+  shoe: { pos: [0.2, -3.55, 6.1], target: [0.0, -4.55, 0.0], labelAr: 'الحذاء والشق', labelEn: 'Shoe & Frac' },
+  crew: { pos: [0.5, 2.65, 11.2], target: [0.2, 1.05, 1.4], labelAr: 'طاقم العمل', labelEn: 'Crew' },
+};
+
+const CREW_STATIONS: Record<string, { role: CrewRole; pos: [number, number, number]; rotY: number }> = {
+  Crew_Driller: { role: 'DRILLER', pos: [4.05, 0, 2.45], rotY: Math.PI * 0.82 },
+  Crew_Roughneck: { role: 'ROUGHNECK', pos: [-1.42, 0, 1.88], rotY: Math.PI },
+  Crew_Cementer: { role: 'CEMENTER', pos: [-3.55, 0, 2.15], rotY: Math.PI * 0.90 },
+  Crew_CompanyMan: { role: 'COMPANY_MAN', pos: [1.45, 0, 2.75], rotY: -Math.PI * 0.80 },
+};
+
+const ROLE_TO_CREW_OBJ: Record<CrewRole, string> = {
+  DRILLER: 'Crew_Driller',
+  ROUGHNECK: 'Crew_Roughneck',
+  CEMENTER: 'Crew_Cementer',
+  COMPANY_MAN: 'Crew_CompanyMan',
+};
+
+const STEP_ACTION_SHORT: Record<string, { ar: string; en: string }> = {
+  '01_DRILL_OUT': { ar: 'حفر 3–5 م وتدوير الطين', en: 'Drilling 3–5 m & Circulating' },
+  '02_PULL_BIT': { ar: 'رفع المثقب داخل الحذاء', en: 'Pulling Bit into Shoe' },
+  '03_LINE_UP': { ar: 'تجهيز وفتح صمام التسميت', en: 'Lining Up Cement Valve' },
+  '04_CLOSE_BOP': { ar: 'إغلاق مانع الانفجار الحلقي', en: 'Closing Annular BOP' },
+  '05_PUMP_ELASTIC': { ar: 'ضخ بطيء 0.25–0.5 bbl/min', en: 'Slow Pump 0.25–0.5 bbl/min' },
+  '06_LEAK_OFF_EVENT': { ar: 'توقف فوراً! وصلنا LOP', en: 'STOP PUMP! LOP Reached' },
+  '07_SHUT_IN_HOLD': { ar: 'مراقبة ضغط الإغلاق (10 د)', en: 'Monitoring Shut-In (10 min)' },
+  '08_BLEED_OFF_OPEN': { ar: 'تفريغ الضغط وقياس الراجع', en: 'Bleeding Off & Measuring' },
 };
 
 const WORLD_PINS: Array<{
@@ -70,62 +91,63 @@ const WORLD_PINS: Array<{
   labelAr: string;
   labelEn: string;
 }> = [
-  { id: 'pin_td', equipId: 'drillstring_bit', preset: 'overview', pos: [0, 5.1, 0.5], labelAr: 'محرك الحفر العلوي', labelEn: 'Top Drive' },
+  { id: 'pin_crown', equipId: 'drillstring_bit', preset: 'overview', pos: [0, 8.75, 0.0], labelAr: 'تاج البرج (Crown Block)', labelEn: 'Crown Block' },
   { id: 'pin_bop', equipId: 'annular_bop', preset: 'bop', pos: [0, 3.35, 0.8], labelAr: 'مانع الانفجار الحلقي', labelEn: 'Annular BOP' },
-  { id: 'pin_bolts', equipId: 'api_flange_bolts', preset: 'flanges', pos: [1.0, 0.98, 0.7], labelAr: 'فلنجات API 6B', labelEn: 'API 6B Bolts' },
-  { id: 'pin_koomey', equipId: 'koomey_panel', preset: 'koomey', pos: [2.35, 2.12, 1.62], labelAr: 'لوحة كومي', labelEn: 'Koomey Panel' },
+  { id: 'pin_bolts', equipId: 'api_flange_bolts', preset: 'flanges', pos: [1.0, 0.92, 0.72], labelAr: 'فلنجات API 6B', labelEn: 'API 6B Bolts' },
+  { id: 'pin_koomey', equipId: 'koomey_panel', preset: 'koomey', pos: [3.55, 2.15, 1.35], labelAr: 'لوحة Koomey', labelEn: 'Koomey Panel' },
   { id: 'pin_pump', equipId: 'triplex_pump', preset: 'cement_unit', pos: [-4.4, 1.98, 0.25], labelAr: 'مضخة التسميت', labelEn: 'Triplex Pump' },
-  { id: 'pin_shoe', equipId: 'open_hole_rathole', preset: 'shoe', pos: [0.95, -3.95, 0.65], labelAr: 'منطقة الفحص 3–5 م', labelEn: '3–5 m Test Zone' },
+  { id: 'pin_shoe', equipId: 'open_hole_rathole', preset: 'shoe', pos: [0.95, -4.15, 0.65], labelAr: 'منطقة الفحص 3–5 م', labelEn: '3–5 m Test Zone' },
 ];
 
 function createSoftboxEnv(renderer: THREE.WebGLRenderer, darkMode: boolean): THREE.Texture {
   const pmrem = new THREE.PMREMGenerator(renderer);
   pmrem.compileEquirectangularShader();
   const envScene = new THREE.Scene();
-  envScene.background = new THREE.Color(darkMode ? '#141920' : '#ebe8e0');
+  envScene.background = new THREE.Color(darkMode ? '#141920' : '#dfdcd4');
 
+  // Calm calibrated softboxes — ZERO blinding glare hotspots on steel or deck!
   const overhead = new THREE.Mesh(
     new THREE.PlaneGeometry(24, 16),
     new THREE.MeshBasicMaterial({
-      color: darkMode ? new THREE.Color(1.5, 1.7, 1.9) : new THREE.Color(2.0, 1.96, 1.88),
+      color: darkMode ? new THREE.Color(0.88, 0.95, 1.05) : new THREE.Color(1.08, 1.06, 1.02),
       side: THREE.DoubleSide,
     })
   );
-  overhead.position.set(0, 13, 2);
+  overhead.position.set(0, 14, 2);
   overhead.rotation.x = Math.PI * 0.5;
   envScene.add(overhead);
 
   const warmKey = new THREE.Mesh(
     new THREE.PlaneGeometry(16, 8),
     new THREE.MeshBasicMaterial({
-      color: darkMode ? new THREE.Color(1.85, 1.38, 0.85) : new THREE.Color(1.65, 1.50, 1.25),
+      color: darkMode ? new THREE.Color(0.95, 0.78, 0.58) : new THREE.Color(1.02, 0.94, 0.84),
       side: THREE.DoubleSide,
     })
   );
-  warmKey.position.set(-12, 5.5, -9);
+  warmKey.position.set(-13, 6, -9);
   warmKey.lookAt(0, 0, 0);
   envScene.add(warmKey);
 
-  const tealRim = new THREE.Mesh(
+  const tealFill = new THREE.Mesh(
     new THREE.PlaneGeometry(16, 8),
     new THREE.MeshBasicMaterial({
-      color: darkMode ? new THREE.Color(0.55, 1.45, 1.45) : new THREE.Color(1.05, 1.35, 1.45),
+      color: darkMode ? new THREE.Color(0.42, 0.72, 0.78) : new THREE.Color(0.75, 0.86, 0.90),
       side: THREE.DoubleSide,
     })
   );
-  tealRim.position.set(12, 5.5, 9);
-  tealRim.lookAt(0, 0, 0);
-  envScene.add(tealRim);
+  tealFill.position.set(13, 6, 9);
+  tealFill.lookAt(0, 0, 0);
+  envScene.add(tealFill);
 
-  const envRT = pmrem.fromScene(envScene, 0.04);
+  const envRT = pmrem.fromScene(envScene, 0.08);
   pmrem.dispose();
   return envRT.texture;
 }
 
 function createSkyDome(darkMode: boolean): { mesh: THREE.Mesh; uniforms: { topColor: { value: THREE.Color }; bottomColor: { value: THREE.Color } } } {
   const uniforms = {
-    topColor: { value: new THREE.Color(darkMode ? '#0d1117' : '#bcd2e3') },
-    bottomColor: { value: new THREE.Color(darkMode ? '#1e252c' : '#edeae2') },
+    topColor: { value: new THREE.Color(darkMode ? '#0c1015' : '#aec7dc') },
+    bottomColor: { value: new THREE.Color(darkMode ? '#1a2128' : '#e6e3da') },
   };
   const mat = new THREE.ShaderMaterial({
     uniforms,
@@ -145,12 +167,12 @@ function createSkyDome(darkMode: boolean): { mesh: THREE.Mesh; uniforms: { topCo
       varying vec3 vWorldPos;
       void main() {
         float h = normalize(vWorldPos).y;
-        float t = smoothstep(-0.18, 0.72, h);
+        float t = smoothstep(-0.15, 0.65, h);
         gl_FragColor = vec4(mix(bottomColor, topColor, t), 1.0);
       }
     `,
   });
-  const mesh = new THREE.Mesh(new THREE.SphereGeometry(78, 28, 18), mat);
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(95, 24, 16), mat);
   return { mesh, uniforms };
 }
 
@@ -173,6 +195,7 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const pinElsRef = useRef<Record<string, HTMLButtonElement | null>>({});
+  const activeBubbleRef = useRef<HTMLDivElement>(null);
   const [cutawayOpen, setCutawayOpen] = useState(true);
   const [showPins, setShowPins] = useState(() => (typeof window !== 'undefined' ? window.innerWidth >= 768 : true));
   const [loadingCount, setLoadingCount] = useState(4);
@@ -193,7 +216,6 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
     key: THREE.DirectionalLight;
     rim: THREE.DirectionalLight;
     rigSpot: THREE.SpotLight;
-    bloom: UnrealBloomPass;
     deckMat: THREE.MeshStandardMaterial;
     apronMat: THREE.MeshStandardMaterial;
     skyUniforms: { topColor: { value: THREE.Color }; bottomColor: { value: THREE.Color } };
@@ -223,25 +245,24 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
     const ctx = sceneCtxRef.current;
     if (!ctx) return;
     const dark = theme === 'dark';
-    const fogHex = dark ? '#181e24' : '#eae7df';
-    ctx.scene.fog = new THREE.FogExp2(fogHex, dark ? 0.016 : 0.0085);
-    ctx.skyUniforms.topColor.value.set(dark ? '#0c1015' : '#b7cee0');
-    ctx.skyUniforms.bottomColor.value.set(dark ? '#1d242b' : '#edeae2');
+    const fogHex = dark ? '#161c22' : '#e4e1d8';
+    ctx.scene.fog = new THREE.Fog(fogHex, 38, 105);
+    ctx.skyUniforms.topColor.value.set(dark ? '#0c1015' : '#aec7dc');
+    ctx.skyUniforms.bottomColor.value.set(dark ? '#1a2128' : '#e6e3da');
     ctx.scene.environment = dark ? ctx.envDarkTex : ctx.envLightTex;
-    ctx.hemi.color.set(dark ? '#a4b9ce' : '#ffffff');
-    ctx.hemi.groundColor.set(dark ? '#23282e' : '#c6c0b2');
-    ctx.hemi.intensity = dark ? 0.92 : 1.25;
-    ctx.key.intensity = dark ? 1.85 : 2.3;
-    ctx.rim.color.set(dark ? '#2dd4bf' : '#8ec5cb');
-    ctx.rim.intensity = dark ? 1.25 : 0.78;
-    ctx.rigSpot.intensity = dark ? 95 : 15;
-    ctx.bloom.strength = dark ? 0.13 : 0.05;
-    ctx.renderer.toneMappingExposure = dark ? 1.10 : 1.00;
+    ctx.hemi.color.set(dark ? '#9bb0c4' : '#ffffff');
+    ctx.hemi.groundColor.set(dark ? '#252a30' : '#bdb7aa');
+    ctx.hemi.intensity = dark ? 0.68 : 0.96;
+    ctx.key.intensity = dark ? 1.35 : 1.65;
+    ctx.rim.color.set(dark ? '#2dd4bf' : '#80b6bd');
+    ctx.rim.intensity = dark ? 0.65 : 0.45;
+    ctx.rigSpot.intensity = dark ? 36 : 0;
+    ctx.renderer.toneMappingExposure = dark ? 0.98 : 0.92;
     ctx.deckMat.map = dark ? ctx.deckDarkTex : ctx.deckLightTex;
-    ctx.deckMat.metalness = dark ? 0.42 : 0.14;
-    ctx.deckMat.roughness = dark ? 0.56 : 0.78;
+    ctx.deckMat.metalness = dark ? 0.25 : 0.08;
+    ctx.deckMat.roughness = dark ? 0.72 : 0.86;
     ctx.deckMat.needsUpdate = true;
-    ctx.apronMat.color.set(dark ? '#1b2026' : '#d8d4c8');
+    ctx.apronMat.color.set(dark ? '#1a1f24' : '#cac5b8');
     ctx.apronMat.needsUpdate = true;
   }, [theme]);
 
@@ -250,36 +271,28 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
     if (!container) return;
 
     const initialDark = theme === 'dark';
-    const initialFog = initialDark ? '#181e24' : '#eae7df';
+    const initialFog = initialDark ? '#161c22' : '#e4e1d8';
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(initialFog, initialDark ? 0.019 : 0.014);
+    scene.fog = new THREE.Fog(initialFog, 38, 105);
 
     const sky = createSkyDome(initialDark);
     scene.add(sky.mesh);
 
     const width = Math.max(300, container.clientWidth);
     const height = Math.max(300, container.clientHeight);
-    const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 140);
+    const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 160);
     camera.position.set(...CAMERA_PRESETS.overview.pos);
 
+    // Direct crisp antialias renderer — ZERO UnrealBloomPass white glare!
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(width, height);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = initialDark ? 1.15 : 1.02;
+    renderer.toneMappingExposure = initialDark ? 0.98 : 0.92;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
-
-    // Post-processing composer: RenderPass -> subtle UnrealBloomPass -> OutputPass
-    const rt = new THREE.WebGLRenderTarget(width, height, { type: THREE.HalfFloatType });
-    const composer = new EffectComposer(renderer, rt);
-    composer.setSize(width, height);
-    composer.addPass(new RenderPass(scene, camera));
-    const bloom = new UnrealBloomPass(new THREE.Vector2(width, height), initialDark ? 0.13 : 0.05, 0.32, 0.96);
-    composer.addPass(bloom);
-    composer.addPass(new OutputPass());
 
     const envLightTex = createSoftboxEnv(renderer, false);
     const envDarkTex = createSoftboxEnv(renderer, true);
@@ -289,45 +302,51 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
     controls.enableDamping = true;
     controls.dampingFactor = 0.06;
     controls.minDistance = 1.8;
-    controls.maxDistance = 30;
+    controls.maxDistance = 36;
     controls.target.set(...CAMERA_PRESETS.overview.target);
     controls.addEventListener('start', () => {
       gsap.killTweensOf(camera.position);
       gsap.killTweensOf(controls.target);
     });
 
-    // Studio & Field Lighting Rig (tuned shadows, zero acne)
+    // Balanced, glare-free lighting rig
     const hemi = new THREE.HemisphereLight(
-      initialDark ? '#a4b9ce' : '#ffffff',
-      initialDark ? '#23282e' : '#c6c0b2',
-      initialDark ? 0.92 : 1.25
+      initialDark ? '#9bb0c4' : '#ffffff',
+      initialDark ? '#252a30' : '#bdb7aa',
+      initialDark ? 0.68 : 0.96
     );
     scene.add(hemi);
 
-    const key = new THREE.DirectionalLight('#fff6e5', initialDark ? 1.85 : 2.3);
-    key.position.set(10, 16, 11);
+    const key = new THREE.DirectionalLight('#fff8ed', initialDark ? 1.35 : 1.65);
+    key.position.set(11, 17, 12);
     key.castShadow = true;
     key.shadow.mapSize.set(2048, 2048);
     key.shadow.camera.near = 2;
-    key.shadow.camera.far = 44;
-    key.shadow.camera.left = -13;
-    key.shadow.camera.right = 13;
-    key.shadow.camera.top = 13;
-    key.shadow.camera.bottom = -13;
-    key.shadow.bias = -0.0004;
-    key.shadow.normalBias = 0.025;
+    key.shadow.camera.far = 48;
+    key.shadow.camera.left = -14;
+    key.shadow.camera.right = 14;
+    key.shadow.camera.top = 14;
+    key.shadow.camera.bottom = -14;
+    key.shadow.bias = -0.0005;
+    key.shadow.normalBias = 0.03;
     scene.add(key);
 
-    const rim = new THREE.DirectionalLight(initialDark ? '#2dd4bf' : '#8ec5cb', initialDark ? 1.25 : 0.78);
-    rim.position.set(-11, 8.5, -10);
+    const rim = new THREE.DirectionalLight(initialDark ? '#2dd4bf' : '#80b6bd', initialDark ? 0.65 : 0.45);
+    rim.position.set(-12, 9, -11);
     scene.add(rim);
 
-    // Overhead warm halogen rig floodlight pool aimed at BOP & working crew
-    const rigSpot = new THREE.SpotLight('#ffe4b8', initialDark ? 95 : 15, 22, Math.PI / 3.4, 0.55, 2);
-    rigSpot.position.set(0.6, 6.3, 1.5);
-    rigSpot.target.position.set(0.0, 1.0, 0.4);
+    // Subtle Night-only overhead floodlight pool (zero glare in Day!)
+    const rigSpot = new THREE.SpotLight('#ffebc8', initialDark ? 36 : 0, 22, Math.PI / 3.2, 0.65, 2);
+    rigSpot.position.set(0.4, 7.2, 2.0);
+    rigSpot.target.position.set(0.5, 1.0, 0.6);
     scene.add(rigSpot);
     scene.add(rigSpot.target);
+
+    // Dedicated non-shadow-casting underground cutaway light so 3–5 m test zone is ALWAYS crystal clear!
+    const shoeLight = new THREE.PointLight('#f3f6f8', 18, 12, 1.3);
+    shoeLight.position.set(0.0, -4.15, 3.8);
+    shoeLight.castShadow = false;
+    scene.add(shoeLight);
 
     // Procedural PBR Textures
     const gaugeDialTex = createGaugeDialTexture();
@@ -336,9 +355,9 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
     const deckDarkTex = createDiamondPlateTexture(true);
 
     const redPaint = createIndustrialPaintTextures('#a9221a', 1);
-    const yellowPaint = createIndustrialPaintTextures('#d29320', 2);
-    const petrolPaint = createIndustrialPaintTextures('#0e5b60', 3);
-    const galvSteel = createIndustrialPaintTextures('#8e97a1', 4);
+    const yellowPaint = createIndustrialPaintTextures('#c88d1e', 2);
+    const petrolPaint = createIndustrialPaintTextures('#0d595e', 3);
+    const galvSteel = createIndustrialPaintTextures('#7e8791', 4);
 
     const shaleTex = createSedimentaryRockTextures('shale');
     const sandTex = createSedimentaryRockTextures('sandstone');
@@ -362,60 +381,89 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
       suitCemTex.map, suitCemTex.bumpMap, suitCompTex.map, suitCompTex.bumpMap,
     ];
 
-    // Raised Diamond-Plate Rig Floor with Wellbore Cutout
+    // WIDE, 100% OPAQUE Unified Rig Floor Deck (covers Wellhead + Cement Unit + Koomey + Crew)
     const deckMat = new THREE.MeshStandardMaterial({
       map: initialDark ? deckDarkTex : deckLightTex,
-      metalness: initialDark ? 0.42 : 0.14,
-      roughness: initialDark ? 0.56 : 0.78,
-      transparent: true,
-      opacity: 0.96,
+      metalness: initialDark ? 0.25 : 0.08,
+      roughness: initialDark ? 0.72 : 0.86,
+      transparent: false,
     });
     const deckShape = new THREE.Shape();
-    deckShape.moveTo(-7.8, -4.6);
-    deckShape.lineTo(7.8, -4.6);
-    deckShape.lineTo(7.8, 4.6);
-    deckShape.lineTo(-7.8, 4.6);
+    deckShape.moveTo(-6.4, -4.4);
+    deckShape.lineTo(6.4, -4.4);
+    deckShape.lineTo(6.4, 4.4);
+    deckShape.lineTo(-6.4, 4.4);
     deckShape.closePath();
     const deckHole = new THREE.Path();
-    deckHole.absarc(0, 0, 1.55, 0, Math.PI * 2, true);
+    deckHole.absarc(0, 0, 1.50, 0, Math.PI * 2, true);
     deckShape.holes.push(deckHole);
     const deck = new THREE.Mesh(new THREE.ShapeGeometry(deckShape, 36), deckMat);
     deck.rotation.x = -Math.PI * 0.5;
     deck.receiveShadow = true;
     scene.add(deck);
 
-    // Wide Concrete/Gravel Wellsite Ground Apron around the rig floor
+    // Outer Ground Wellsite Concrete Apron (slightly lower than deck edge)
     const apronMat = new THREE.MeshStandardMaterial({
-      color: initialDark ? '#1b2026' : '#d8d4c8',
-      roughness: 0.94,
-      metalness: 0.04,
-      transparent: true,
-      opacity: 0.90,
+      color: initialDark ? '#1a1f24' : '#cac5b8',
+      roughness: 0.96,
+      metalness: 0.0,
+      transparent: false,
     });
     const apronShape = new THREE.Shape();
-    apronShape.absarc(0, 0, 26, 0, Math.PI * 2, false);
+    apronShape.absarc(0, 0, 28, 0, Math.PI * 2, false);
     const apronHole = new THREE.Path();
-    apronHole.absarc(0, 0, 3.0, 0, Math.PI * 2, true);
+    apronHole.absarc(0, 0, 3.2, 0, Math.PI * 2, true);
     apronShape.holes.push(apronHole);
     const apron = new THREE.Mesh(new THREE.ShapeGeometry(apronShape, 48), apronMat);
     apron.rotation.x = -Math.PI * 0.5;
-    apron.position.y = -0.04;
+    apron.position.y = -0.05;
     apron.receiveShadow = true;
     scene.add(apron);
 
     sceneCtxRef.current = {
-      scene, renderer, camera, controls, hemi, key, rim, rigSpot, bloom,
+      scene, renderer, camera, controls, hemi, key, rim, rigSpot,
       deckMat, apronMat, skyUniforms: sky.uniforms,
       envLightTex, envDarkTex, deckLightTex, deckDarkTex,
     };
 
-    // Wellbore Bridge Conduit connecting surface rig down to subsurface shoe
+    // Wellbore conduit bridging deck down to subsurface casing shoe
     const conduit = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.115, 0.115, 1.95, 16),
-      new THREE.MeshStandardMaterial({ color: '#0d7377', emissive: '#14b8a6', emissiveIntensity: 0.25, transparent: true, opacity: 0.56, roughness: 0.25 })
+      new THREE.CylinderGeometry(0.115, 0.115, 2.05, 16),
+      new THREE.MeshStandardMaterial({ color: '#0d7377', emissive: '#14b8a6', emissiveIntensity: 0.18, transparent: true, opacity: 0.65, roughness: 0.35 })
     );
-    conduit.position.set(0, -0.88, 0);
+    conduit.position.set(0, -0.92, 0);
     scene.add(conduit);
+
+    // Animated Pressurized Fluid Column INSIDE the 3–5 m Open-Hole Test Zone!
+    const ratHoleFluidMat = new THREE.MeshStandardMaterial({
+      color: '#0e7490',
+      emissive: '#14b8a6',
+      emissiveIntensity: 0.35,
+      transparent: true,
+      opacity: 0.62,
+      roughness: 0.25,
+    });
+    const ratHoleFluid = new THREE.Mesh(new THREE.CylinderGeometry(0.355, 0.355, 0.94, 24), ratHoleFluidMat);
+    ratHoleFluid.position.set(0, -4.24, 0);
+    scene.add(ratHoleFluid);
+
+    // Expanding Radial Pressure Stress Rings around the 3–5 m open-hole wall during pumping
+    const stressRings: THREE.Mesh[] = [];
+    for (let ri = 0; ri < 3; ri++) {
+      const sMat = new THREE.MeshBasicMaterial({ color: '#f59e0b', transparent: true, opacity: 0.0, side: THREE.DoubleSide });
+      const ring = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.49, 28), sMat);
+      ring.rotation.x = -Math.PI * 0.5;
+      ring.position.set(0, -3.95 - ri * 0.28, 0);
+      stressRings.push(ring);
+      scene.add(ring);
+    }
+
+    // Active Worker Glowing Ground Ring (shows unmistakably WHO is working!)
+    const activeRingMat = new THREE.MeshBasicMaterial({ color: '#14b8a6', transparent: true, opacity: 0.9, side: THREE.DoubleSide });
+    const activeRing = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.56, 32), activeRingMat);
+    activeRing.rotation.x = -Math.PI * 0.5;
+    activeRing.position.set(4.05, 0.025, 2.45);
+    scene.add(activeRing);
 
     // Fig. 1502 Treating Iron Curve from Cement Unit to BOP inlet
     const hoseCurve = new THREE.CatmullRomCurve3([
@@ -426,14 +474,14 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
     ]);
     const hoseMesh = new THREE.Mesh(
       new THREE.TubeGeometry(hoseCurve, 32, 0.058, 12, false),
-      new THREE.MeshStandardMaterial({ map: redPaint.map, bumpMap: redPaint.bumpMap, bumpScale: 0.012, metalness: 0.38, roughness: 0.36 })
+      new THREE.MeshStandardMaterial({ map: redPaint.map, bumpMap: redPaint.bumpMap, bumpScale: 0.012, metalness: 0.2, roughness: 0.42 })
     );
     hoseMesh.castShadow = true;
     scene.add(hoseMesh);
 
-    // Instanced Pressurized Mud Flow Particles (24 beads)
+    // Instanced Pressurized Mud Flow Particles
     const particleCount = 24;
-    const particleGeo = new THREE.SphereGeometry(0.082, 10, 10);
+    const particleGeo = new THREE.SphereGeometry(0.080, 10, 10);
     const particleMat = new THREE.MeshBasicMaterial({ color: '#14b8a6' });
     const particleInst = new THREE.InstancedMesh(particleGeo, particleMat, particleCount);
     particleInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -488,43 +536,43 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
     const enhanceMaterial = (mesh: THREE.Mesh) => {
       const n = mesh.name;
       if (n === 'GaugeDialFace') {
-        mesh.material = new THREE.MeshStandardMaterial({ map: gaugeDialTex, roughness: 0.34, metalness: 0.04 });
+        mesh.material = new THREE.MeshStandardMaterial({ map: gaugeDialTex, roughness: 0.45, metalness: 0.0 });
         return;
       }
       if (n === 'KoomeyFaceplate') {
-        mesh.material = new THREE.MeshStandardMaterial({ map: koomeyFaceTex, roughness: 0.34, metalness: 0.08 });
+        mesh.material = new THREE.MeshStandardMaterial({ map: koomeyFaceTex, roughness: 0.42, metalness: 0.04 });
         return;
       }
       if (n.includes('Shale') || n.includes('Marl')) {
-        mesh.material = new THREE.MeshStandardMaterial({ map: shaleTex.map, bumpMap: shaleTex.bumpMap, bumpScale: 0.052, roughness: 0.92, metalness: 0.0 });
+        mesh.material = new THREE.MeshStandardMaterial({ map: shaleTex.map, bumpMap: shaleTex.bumpMap, bumpScale: 0.052, roughness: 0.94, metalness: 0.0 });
         return;
       }
       if (n.includes('Sand')) {
-        mesh.material = new THREE.MeshStandardMaterial({ map: sandTex.map, bumpMap: sandTex.bumpMap, bumpScale: 0.055, roughness: 0.90, metalness: 0.0 });
+        mesh.material = new THREE.MeshStandardMaterial({ map: sandTex.map, bumpMap: sandTex.bumpMap, bumpScale: 0.055, roughness: 0.92, metalness: 0.0 });
         return;
       }
       if (n.includes('Lime') || n.includes('TestFormation')) {
-        mesh.material = new THREE.MeshStandardMaterial({ map: limeTex.map, bumpMap: limeTex.bumpMap, bumpScale: 0.048, roughness: 0.88, metalness: 0.0 });
+        mesh.material = new THREE.MeshStandardMaterial({ map: limeTex.map, bumpMap: limeTex.bumpMap, bumpScale: 0.048, roughness: 0.90, metalness: 0.0 });
         return;
       }
       if (n === 'CementSheath') {
-        mesh.material = new THREE.MeshStandardMaterial({ map: cementTex.map, bumpMap: cementTex.bumpMap, bumpScale: 0.038, roughness: 0.84, metalness: 0.0 });
+        mesh.material = new THREE.MeshStandardMaterial({ map: cementTex.map, bumpMap: cementTex.bumpMap, bumpScale: 0.038, roughness: 0.88, metalness: 0.0 });
         return;
       }
       if (n.startsWith('RamBody') || n.startsWith('RamFront') || n.startsWith('RamBonnetDoor') || n === 'TravelingBlock' || n === 'PipeElevator') {
-        mesh.material = new THREE.MeshStandardMaterial({ map: redPaint.map, bumpMap: redPaint.bumpMap, roughnessMap: redPaint.roughnessMap, bumpScale: 0.015, metalness: 0.15, roughness: 0.36 });
+        mesh.material = new THREE.MeshStandardMaterial({ map: redPaint.map, bumpMap: redPaint.bumpMap, roughnessMap: redPaint.roughnessMap, bumpScale: 0.015, metalness: 0.08, roughness: 0.48 });
         return;
       }
       if (n.startsWith('AnnularDome') || n.startsWith('BOPFront') || n.startsWith('AnnularRib') || n === 'TopDriveBody') {
-        mesh.material = new THREE.MeshStandardMaterial({ map: yellowPaint.map, bumpMap: yellowPaint.bumpMap, roughnessMap: yellowPaint.roughnessMap, bumpScale: 0.014, metalness: 0.12, roughness: 0.36 });
+        mesh.material = new THREE.MeshStandardMaterial({ map: yellowPaint.map, bumpMap: yellowPaint.bumpMap, roughnessMap: yellowPaint.roughnessMap, bumpScale: 0.014, metalness: 0.08, roughness: 0.48 });
         return;
       }
-      if (n === 'PumpPowerEnd' || n === 'PulsationDampener' || n === 'KoomeyCabinet' || n === 'ReserveTank') {
-        mesh.material = new THREE.MeshStandardMaterial({ map: petrolPaint.map, bumpMap: petrolPaint.bumpMap, roughnessMap: petrolPaint.roughnessMap, bumpScale: 0.014, metalness: 0.18, roughness: 0.34 });
+      if (n === 'PumpPowerEnd' || n === 'PulsationDampener' || n === 'KoomeyCabinet' || n === 'ReserveTank' || n === 'DrawworksHousing') {
+        mesh.material = new THREE.MeshStandardMaterial({ map: petrolPaint.map, bumpMap: petrolPaint.bumpMap, roughnessMap: petrolPaint.roughnessMap, bumpScale: 0.014, metalness: 0.12, roughness: 0.46 });
         return;
       }
-      if (n.startsWith('Derrick') || n.startsWith('Substruct') || n === 'WellheadBaseSkid' || n === 'RotaryTableCollar') {
-        mesh.material = new THREE.MeshStandardMaterial({ map: galvSteel.map, bumpMap: galvSteel.bumpMap, roughnessMap: galvSteel.roughnessMap, bumpScale: 0.018, metalness: 0.82, roughness: 0.36 });
+      if (n.startsWith('Derrick') || n.startsWith('Substruct') || n === 'WellheadBaseSkid' || n === 'RotaryTableCollar' || n.startsWith('CrownBlock')) {
+        mesh.material = new THREE.MeshStandardMaterial({ map: galvSteel.map, bumpMap: galvSteel.bumpMap, roughnessMap: galvSteel.roughnessMap, bumpScale: 0.016, metalness: 0.65, roughness: 0.46 });
         return;
       }
       if (n.includes('Chest') || n.includes('Leg_') || n.includes('Upper') || n.includes('Lower') || n.includes('Pelvis') || n.includes('Collar') || n.includes('Pocket')) {
@@ -535,16 +583,16 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
             : n.includes('Cementer')
               ? suitCemTex
               : suitCompTex;
-        mesh.material = new THREE.MeshStandardMaterial({ map: tex.map, bumpMap: tex.bumpMap, bumpScale: 0.016, roughness: 0.84, metalness: 0.0 });
+        mesh.material = new THREE.MeshStandardMaterial({ map: tex.map, bumpMap: tex.bumpMap, bumpScale: 0.016, roughness: 0.88, metalness: 0.0 });
       }
     };
 
-    const prepModel = (root: THREE.Object3D) => {
+    const prepModel = (root: THREE.Object3D, castShadow: boolean, receiveShadow: boolean) => {
       root.traverse((child) => {
         if ((child as THREE.Mesh).isMesh) {
           const mesh = child as THREE.Mesh;
-          mesh.castShadow = true;
-          mesh.receiveShadow = true;
+          mesh.castShadow = castShadow;
+          mesh.receiveShadow = receiveShadow;
           enhanceMaterial(mesh);
         }
       });
@@ -561,7 +609,7 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
       '/models/lot_wellhead_bop.glb',
       (gltf) => {
         const root = gltf.scene;
-        prepModel(root);
+        prepModel(root, true, true);
         scene.add(root);
         root.traverse((obj) => {
           if (obj.name === 'BOPFrontCutaway' || obj.name === 'RamFrontCutaway') refs.bopCutaways.push(obj);
@@ -591,7 +639,7 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
       '/models/lot_cement_unit.glb',
       (gltf) => {
         const root = gltf.scene;
-        prepModel(root);
+        prepModel(root, true, true);
         root.position.set(-4.35, 0, 0.25);
         root.rotation.y = Math.PI * 0.08;
         scene.add(root);
@@ -617,7 +665,8 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
       '/models/lot_subsurface_shoe.glb',
       (gltf) => {
         const root = gltf.scene;
-        prepModel(root);
+        // CRITICAL: ZERO shadow casting/receiving underground so surface workers NEVER cast shadows onto rock strata!
+        prepModel(root, false, false);
         root.position.set(0, -3.75, 0);
         scene.add(root);
         root.traverse((obj) => {
@@ -648,23 +697,16 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
       '/models/lot_crew_characters.glb',
       (gltf) => {
         const root = gltf.scene;
-        prepModel(root);
+        prepModel(root, true, true);
         scene.add(root);
-
-        const stationMap: Record<string, { pos: [number, number, number]; rotY: number }> = {
-          Crew_Driller: { pos: [3.55, 0, 2.15], rotY: Math.PI * 0.72 },
-          Crew_Roughneck: { pos: [-1.58, 0, 1.42], rotY: Math.PI },
-          Crew_Cementer: { pos: [-3.58, 0, 1.82], rotY: Math.PI * 0.92 },
-          Crew_CompanyMan: { pos: [1.05, 0, 2.62], rotY: -Math.PI * 0.78 },
-        };
 
         const crewRoots: THREE.Object3D[] = [];
         root.traverse((obj) => {
-          if (stationMap[obj.name]) crewRoots.push(obj);
+          if (CREW_STATIONS[obj.name]) crewRoots.push(obj);
         });
 
         crewRoots.forEach((cObj) => {
-          const st = stationMap[cObj.name];
+          const st = CREW_STATIONS[cObj.name];
           scene.add(cObj);
           cObj.position.set(...st.pos);
           cObj.rotation.y = st.rotY;
@@ -704,7 +746,6 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
-      composer.setSize(w, h);
     });
     resizeObs.observe(container);
 
@@ -736,10 +777,10 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
         refs.koomeyLever.rotation.x += (targetRot - refs.koomeyLever.rotation.x) * 0.1;
       }
       if (refs.koomeyLedOpen) {
-        (refs.koomeyLedOpen.material as THREE.MeshStandardMaterial).emissiveIntensity = cur.bopClosed ? 0.1 : 3.4;
+        (refs.koomeyLedOpen.material as THREE.MeshStandardMaterial).emissiveIntensity = cur.bopClosed ? 0.1 : 1.8;
       }
       if (refs.koomeyLedClosed) {
-        (refs.koomeyLedClosed.material as THREE.MeshStandardMaterial).emissiveIntensity = cur.bopClosed ? 3.8 : 0.1;
+        (refs.koomeyLedClosed.material as THREE.MeshStandardMaterial).emissiveIntensity = cur.bopClosed ? 2.0 : 0.1;
       }
 
       if (refs.valveBleed && cur.bleedValveOpen) refs.valveBleed.rotation.y += 0.06 * spd;
@@ -770,6 +811,25 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
         refs.topDrive.position.y += (tdTargetY - refs.topDrive.position.y) * 0.04;
       }
 
+      // Vivid Subsurface 3–5 m Test Zone Pressure Visuals!
+      const pNorm = Math.min(1, cur.surfacePressure / Math.max(100, s.maxSurfacePressure));
+      ratHoleFluidMat.color.set(pNorm > 0.65 ? '#d97706' : '#0d7377');
+      ratHoleFluidMat.emissive.set(pNorm > 0.65 ? '#f59e0b' : '#14b8a6');
+      ratHoleFluidMat.emissiveIntensity = 0.25 + pNorm * 0.65 + 0.12 * Math.sin(animTime * 4.0);
+      ratHoleFluidMat.opacity = 0.45 + pNorm * 0.35;
+
+      stressRings.forEach((ring, idx) => {
+        const activeStress = cur.surfacePressure > 30;
+        ring.visible = activeStress;
+        if (activeStress) {
+          const wave = (animTime * 0.9 + idx * 0.33) % 1;
+          const sc = 1.0 + wave * (0.4 + pNorm * 2.2);
+          ring.scale.set(sc, sc, 1);
+          (ring.material as THREE.MeshBasicMaterial).opacity = (1 - wave) * (0.35 + pNorm * 0.5);
+          (ring.material as THREE.MeshBasicMaterial).color.set(pNorm > 0.72 ? '#ef4444' : '#f59e0b');
+        }
+      });
+
       const fracScale = Math.min(1.4, cur.fractureLengthM / 2.2);
       refs.fractures.forEach((fw) => {
         fw.visible = fracScale > 0.02;
@@ -799,7 +859,17 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
         particleInst.instanceMatrix.needsUpdate = true;
       }
 
-      // Crew actions synced cleanly with operational step & slow-mo
+      // Crew actions + Active Worker glowing ground ring
+      const curStep = OPERATIONAL_STEPS.find((st) => st.id === cur.phaseId) ?? OPERATIONAL_STEPS[0];
+      const activeCrewName = ROLE_TO_CREW_OBJ[curStep.activeCrew];
+      const activeStation = CREW_STATIONS[activeCrewName];
+      if (activeStation) {
+        activeRing.position.set(activeStation.pos[0], 0.025, activeStation.pos[2]);
+        const pulseS = 1.0 + 0.12 * Math.sin(animTime * 4.5);
+        activeRing.scale.set(pulseS, pulseS, 1);
+        activeRingMat.color.set(cur.phaseId === '06_LEAK_OFF_EVENT' ? '#f59e0b' : '#14b8a6');
+      }
+
       const driller = refs.crew['Crew_Driller'];
       if (driller?.rightArm) {
         const acting = cur.phaseId === '04_CLOSE_BOP' || cur.phaseId === '08_BLEED_OFF_OPEN' || cur.bopClosed;
@@ -823,10 +893,26 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
         companyMan.rightArm.rotation.z = signalStop ? -0.25 : 0;
       }
 
-      composer.render();
+      renderer.render(scene, camera);
 
       const cw = container.clientWidth;
       const ch = container.clientHeight;
+
+      // Project Active Worker Floating 3D Action Callout Bubble!
+      const bEl = activeBubbleRef.current;
+      if (bEl && activeStation) {
+        projVec.set(activeStation.pos[0], 2.15, activeStation.pos[2]).project(camera);
+        const vis = projVec.z >= -1 && projVec.z <= 1;
+        const bx = (projVec.x * 0.5 + 0.5) * cw;
+        const by = (-projVec.y * 0.5 + 0.5) * ch;
+        if (!vis || bx < 75 || bx > cw - 75 || by < 90 || by > ch - 145) {
+          bEl.style.display = 'none';
+        } else {
+          bEl.style.display = 'inline-flex';
+          bEl.style.transform = `translate(${bx.toFixed(1)}px, ${by.toFixed(1)}px) translate(-50%, -100%)`;
+        }
+      }
+
       WORLD_PINS.forEach((pin) => {
         const el = pinElsRef.current[pin.id];
         if (!el) return;
@@ -855,8 +941,6 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
       gsap.killTweensOf(camera.position);
       gsap.killTweensOf(controls.target);
       controls.dispose();
-      rt.dispose();
-      composer.dispose();
       allDisposableTex.forEach((tx) => tx.dispose());
       renderer.dispose();
       sceneCtxRef.current = null;
@@ -866,6 +950,7 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
   const stepIdx = Math.max(0, OPERATIONAL_STEPS.findIndex((s) => s.id === current.phaseId));
   const step = OPERATIONAL_STEPS[stepIdx];
   const crew = CREW_PROFILES[step.activeCrew];
+  const shortAction = STEP_ACTION_SHORT[step.id] ?? { ar: step.titleAr, en: step.titleEn };
   const u = sim.unitLabels;
   const statusColor =
     current.phaseId === '06_LEAK_OFF_EVENT'
@@ -880,8 +965,18 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
     <div className="relative h-full w-full overflow-hidden" style={{ backgroundColor: 'var(--stage-bg)' }}>
       <div ref={containerRef} className="h-full w-full" />
 
-      {/* Projected 3D Callout Pins */}
+      {/* Projected 3D Callout Pins + Live Active Crew Action Bubble */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div
+          ref={activeBubbleRef}
+          style={{ display: 'none', position: 'absolute', left: 0, top: 0 }}
+          className="items-center gap-1.5 rounded-[6px] border border-[var(--accent-teal)] bg-[var(--surface-plate)]/95 px-2.5 py-1 text-[11px] font-semibold text-[var(--text-primary)] shadow-md whitespace-nowrap"
+        >
+          <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: crew.helmetColor }} />
+          <span className="text-[var(--accent-teal)]">{lang === 'ar' ? crew.nameAr : crew.nameEn}:</span>
+          <span>{lang === 'ar' ? shortAction.ar : shortAction.en}</span>
+        </div>
+
         {WORLD_PINS.map((pin) => (
           <button
             key={pin.id}
@@ -900,9 +995,9 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
         ))}
       </div>
 
-      {/* Top-Start Floating Telemetry Strip (Stitch v4 style) */}
+      {/* Top-Start Floating Telemetry Strip */}
       <div className="pointer-events-none absolute top-3 start-3 flex flex-wrap gap-1.5">
-        <div className="glass-hud rounded-[6px] px-3 py-1.5 flex items-center gap-3.5 text-[12px] font-mono-num">
+        <div className="glass-hud rounded-[6px] px-3 py-1.5 flex items-center gap-3 text-[12px] font-mono-num">
           <div className="flex flex-col leading-none">
             <span className="text-[10px] uppercase text-[var(--text-muted)] tracking-wider">SPP</span>
             <span className="font-semibold text-[var(--accent-teal)]">{Math.round(current.surfacePressure)} <span className="text-[10px] font-normal text-[var(--text-muted)]">{u.pressure}</span></span>
@@ -917,7 +1012,7 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
             <span className="text-[10px] uppercase text-[var(--text-muted)] tracking-wider">EMW</span>
             <span className="font-semibold text-[var(--accent-safe)]">{current.emwAtShoe.toFixed(2)} <span className="text-[10px] font-normal text-[var(--text-muted)]">{u.mudWeight}</span></span>
           </div>
-          <div className="hidden sm:flex items-center gap-3.5">
+          <div className="hidden sm:flex items-center gap-3">
             <div className="h-5 w-px bg-[var(--border-hairline)]" />
             <div className="flex flex-col leading-none">
               <span className="text-[10px] uppercase text-[var(--text-muted)] tracking-wider">VOL</span>
@@ -927,13 +1022,13 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
         </div>
       </div>
 
-      {/* Top-End Floating Camera Presets & Cutaway/Pins */}
-      <div className="absolute top-3 end-3 flex flex-col items-end gap-1.5 max-w-[65vw]">
-        <div className="glass-hud flex flex-wrap justify-end gap-1 rounded-[6px] p-1 text-[11px]">
+      {/* Top-End Compact Single-Row Camera Presets & Toggles */}
+      <div className="absolute top-3 end-3 flex flex-col items-end gap-1.5 max-w-[60vw]">
+        <div className="glass-hud flex flex-nowrap gap-1 rounded-[6px] p-1 text-[11px]">
           <button
             type="button"
             onClick={() => setCutawayOpen((v) => !v)}
-            className={`inline-flex items-center gap-1 rounded-[4px] px-2.5 py-1 font-semibold transition-colors ${
+            className={`inline-flex items-center gap-1 rounded-[4px] px-2.5 py-1 font-semibold transition-colors whitespace-nowrap ${
               cutawayOpen ? 'bg-[var(--accent-teal)] text-[var(--accent-teal-contrast)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
@@ -943,7 +1038,7 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
           <button
             type="button"
             onClick={() => setShowPins((v) => !v)}
-            className={`inline-flex items-center gap-1 rounded-[4px] px-2.5 py-1 font-semibold transition-colors ${
+            className={`inline-flex items-center gap-1 rounded-[4px] px-2.5 py-1 font-semibold transition-colors whitespace-nowrap ${
               showPins ? 'bg-[var(--surface-inset)] text-[var(--accent-teal)] border border-[var(--accent-teal)]/50' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
@@ -952,13 +1047,13 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
           </button>
         </div>
 
-        <div className="hidden md:flex flex-wrap justify-end gap-1 glass-hud rounded-[6px] p-1 text-[11px]">
+        <div className="hidden md:flex flex-nowrap overflow-x-auto max-w-[58vw] gap-1 glass-hud rounded-[6px] p-1 text-[11px]">
           {(Object.keys(CAMERA_PRESETS) as CameraPresetId[]).map((pid) => (
             <button
               key={pid}
               type="button"
               onClick={() => onSelectPreset(pid)}
-              className={`rounded-[4px] px-2 py-1 font-medium transition-colors ${
+              className={`rounded-[4px] px-2 py-1 font-medium whitespace-nowrap transition-colors ${
                 activePreset === pid
                   ? 'bg-[var(--accent-teal-soft)] text-[var(--accent-teal)] border border-[var(--accent-teal)]/40'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -970,7 +1065,7 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
         </div>
       </div>
 
-      {/* Floating Bottom Cinema Transport Deck (max-width 860px) */}
+      {/* Floating Bottom Cinema Transport Deck */}
       <div className="absolute inset-x-3 bottom-3 max-w-[860px] mx-auto">
         <div className="glass-hud rounded-[8px] px-3.5 py-2.5 flex flex-col gap-1.5">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -987,7 +1082,7 @@ export const Lot3DStage: React.FC<Lot3DStageProps> = ({
             </span>
           </div>
 
-          <p className="text-[12px] text-[var(--text-secondary)] leading-snug line-clamp-2">
+          <p className="text-[12px] text-[var(--text-secondary)] leading-snug line-clamp-3">
             «{lang === 'ar' ? step.speechAr : step.speechEn}»
           </p>
 

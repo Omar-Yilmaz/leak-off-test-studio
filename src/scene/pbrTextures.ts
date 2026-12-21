@@ -267,24 +267,30 @@ export function createKoomeyFaceplateTexture(): THREE.CanvasTexture {
 
   ctx.font = 'bold 22px monospace';
   ctx.fillStyle = '#10b981';
-  ctx.fillText('OPEN', 132, 118);
+  ctx.fillText('OPEN', 132, 102);
   ctx.fillStyle = '#ef4444';
-  ctx.fillText('CLOSE', 380, 118);
+  ctx.fillText('CLOSE', 380, 102);
 
   ctx.strokeStyle = 'rgba(255,255,255,0.20)';
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(256, 88);
-  ctx.lineTo(256, 348);
+  ctx.moveTo(256, 86);
+  ctx.lineTo(256, 350);
   ctx.stroke();
+
+  // Pilot light recessed bezel ring marks (matching physical LEDs at z=1.48)
+  ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(125, 168, 19, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(387, 168, 19, 0, Math.PI * 2); ctx.stroke();
 
   ctx.font = 'bold 20px sans-serif';
   ctx.fillStyle = '#f1f0f3';
-  ctx.fillText('ANNULAR BOP', 132, 268);
-  ctx.fillText('PIPE RAMS', 380, 268);
+  ctx.fillText('ANNULAR BOP', 132, 290);
+  ctx.fillText('PIPE RAMS', 380, 290);
   ctx.font = '15px monospace';
   ctx.fillStyle = '#14b8a6';
-  ctx.fillText('REG: 1500 PSI  •  ACC: 3000 PSI', 256, 336);
+  ctx.fillText('REG: 1500 PSI  •  ACC: 3000 PSI', 256, 342);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
