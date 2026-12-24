@@ -49,3 +49,10 @@ npm run build     # TypeScript check + production PWA build
 npm run deploy:cf # Deploy to Cloudflare Workers Static Assets
 npm run android:sync # Sync dist/ into Capacitor Android project
 ```
+
+---
+
+## Author & License
+
+**Omar Yilmaz** — Department of Petroleum Engineering, University of Kirkuk ([GitHub](https://github.com/Omar-Yilmaz))  
+Licensed under the [MIT License](./LICENSE).
